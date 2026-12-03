@@ -1,115 +1,114 @@
-﻿using UnityEngine;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 
 namespace DebtJam
 {
-    [DefaultExecutionOrder(-100)] // 确保先于 UI 初始化
-    public class CaseManager : MonoBehaviour
+    /// <summary>Owns every debtor's live case and applies what conversations do to them.</summary>
+    [DefaultExecutionOrder(-100)]
+    public class CaseManager : MonoBehaviour, IDialogueHost
     {
         public static CaseManager I { get; private set; }
 
-        [Header("All Debtors (SO)")]
+        [Header("Debtors, in roster order")]
         public List<DebtorProfileSO> allDebtors = new();
 
-        // 运行态字典（效果/条件会访问它）
-        public readonly Dictionary<string, CaseRuntime> runtimeById = new();
+        [Header("Intro and ending scenes (Assets/Story/Story.txt)")]
+        public TextAsset storyFile;
 
-        public CaseRuntime currentCase { get; private set; }
+        public readonly List<CaseRuntime> cases = new();
+        public DialogueScript Story { get; private set; }
 
-        // UI 订阅
-        public event System.Action OnRosterChanged;
-        public event System.Action<CaseRuntime> OnCaseChanged;
+        /// <summary>Cases that became visible since the last DrainUnlocks call.</summary>
+        readonly List<CaseRuntime> newlyUnlocked = new();
+
+        public event Action OnCasesChanged;
 
         void Awake()
         {
-            if (I && I != this) { Destroy(gameObject); return; }
+            if (I && I != this) { Destroy(this); return; }
             I = this;
+            Build();
         }
 
-        void Start() { BuildRuntime(); }
-
-        // ========= 构建运行态 =========
-        public void BuildRuntime()
+        public void Build()
         {
-            runtimeById.Clear();
-
-            foreach (var so in allDebtors.Where(s => s != null))
+            cases.Clear();
+            newlyUnlocked.Clear();
+            foreach (var so in allDebtors)
             {
-                bool visibleAtStart = (so.visibleAfterCollectedTheseIds == null || so.visibleAfterCollectedTheseIds.Count == 0);
-                if (string.IsNullOrWhiteSpace(so.debtorId))
-                {
-                    Debug.LogError($"[CaseManager] Debtor '{so.name}' has empty debtorId!");
-                    continue;
-                }
-                runtimeById[so.debtorId] = new CaseRuntime(so, visibleAtStart);
+                if (!so) continue;
+                if (!so.story) { Debug.LogWarning($"[CaseManager] {so.name} has no story file, skipped"); continue; }
+                var script = DialogueScript.Parse(so.story.text, so.story.name);
+                foreach (var e in script.errors) Debug.LogError("[Story] " + e);
+                cases.Add(new CaseRuntime(so, script));
             }
+            foreach (var c in cases)
+                foreach (var id in c.unlockAfter)
+                    if (Get(id) == null) Debug.LogWarning($"[CaseManager] {c.id} unlocks after unknown id '{id}'");
 
-            currentCase = runtimeById.Values.FirstOrDefault(r => r.isVisible && r.outcome == CaseOutcome.Pending);
-            Debug.Log($"[CaseManager] built {runtimeById.Count} cases, current={(currentCase != null ? currentCase.debtorId : "<null>")}");
+            RefreshVisibility();
+            newlyUnlocked.Clear();   // what is open at the start isn't news
 
-            OnRosterChanged?.Invoke();
-            if (currentCase != null) OnCaseChanged?.Invoke(currentCase);
+            Story = DialogueScript.Parse(storyFile ? storyFile.text : "", storyFile ? storyFile.name : "Story");
+            foreach (var e in Story.errors) Debug.LogError("[Story] " + e);
+            OnCasesChanged?.Invoke();
         }
 
-        // ========= 提供便捷访问 =========
-        public DebtorProfileSO GetSO(string id) => allDebtors.FirstOrDefault(d => d && d.debtorId == id);
-        public bool TryGetRuntime(string id, out CaseRuntime rt) => runtimeById.TryGetValue(id, out rt);
+        public CaseRuntime Get(string id) => cases.FirstOrDefault(c => c.id == id);
+        public IEnumerable<CaseRuntime> Visible => cases.Where(c => c.visible);
+        public bool AllResolved => cases.Count > 0 && cases.All(c => !c.IsOpen);
 
-        public void SelectCase(string debtorId)
+        /// <summary>A file appears once every case it depends on is resolved, whatever the outcome.</summary>
+        void RefreshVisibility()
         {
-            if (!runtimeById.TryGetValue(debtorId, out var rt)) return;
-            currentCase = rt;
-            OnCaseChanged?.Invoke(rt);
-        }
-
-        // ========= 被效果调用：修改 outcome，并推动解锁 =========
-        public void SetOutcome(string debtorId, CaseOutcome outcome)
-        {
-            if (!runtimeById.TryGetValue(debtorId, out var rt)) return;
-            if (rt.outcome == outcome) return;
-            rt.outcome = outcome;
-
-            UnlockByProgress();
-            OnRosterChanged?.Invoke();
-
-            // 若当前已完结，切到下一个可见 & Pending 的
-            if (currentCase == null || currentCase.outcome != CaseOutcome.Pending)
+            foreach (var c in cases)
             {
-                var next = runtimeById.Values.FirstOrDefault(r => r.isVisible && r.outcome == CaseOutcome.Pending);
-                if (next != null) { currentCase = next; OnCaseChanged?.Invoke(currentCase); }
+                if (c.visible) continue;
+                bool ready = c.unlockAfter.All(id => { var dep = Get(id); return dep == null || !dep.IsOpen; });
+                if (ready) { c.visible = true; newlyUnlocked.Add(c); }
             }
         }
 
-        /// <summary>谁被收款（Collected）之后，满足前置的人变可见</summary>
-        public void UnlockByProgress()
+        public List<CaseRuntime> DrainUnlocks()
         {
-            var collected = runtimeById.Values.Where(r => r.outcome == CaseOutcome.Collected)
-                                              .Select(r => r.debtorId).ToHashSet();
-            bool changed = false;
-
-            foreach (var so in allDebtors.Where(s => s != null))
-            {
-                if (!runtimeById.TryGetValue(so.debtorId, out var rt)) continue;
-                if (rt.isVisible) continue;
-
-                bool allPreCollected = (so.visibleAfterCollectedTheseIds == null || so.visibleAfterCollectedTheseIds.Count == 0)
-                    || so.visibleAfterCollectedTheseIds.All(id => collected.Contains(id));
-
-                if (allPreCollected) { rt.isVisible = true; changed = true; }
-            }
-
-            if (changed) OnRosterChanged?.Invoke();
+            var list = new List<CaseRuntime>(newlyUnlocked);
+            newlyUnlocked.Clear();
+            return list;
         }
 
-        public bool AllCasesFinished() => runtimeById.Values.All(r => r.outcome != CaseOutcome.Pending);
-
-        // ========= 给效果/条件通知“运行态变化”（可让 UI 刷新）=========
-        public void NotifyCaseChanged(CaseRuntime rt)
+        // ---------------- IDialogueHost ----------------
+        public void Collect(CaseRuntime rt, int amount)
         {
-            if (rt == null) return;
-            if (currentCase == null || currentCase.debtorId == rt.debtorId)
-                OnCaseChanged?.Invoke(rt); // 当前对象被改 → 刷新 UI
+            if (rt == null || !rt.IsOpen) return;
+            amount = Mathf.Max(0, amount);
+            rt.collected += amount;
+            rt.outcome = CaseOutcome.Collected;
+            MoneyManager.I?.Add(amount);
+            RefreshVisibility();
+            OnCasesChanged?.Invoke();
+        }
+
+        public void DeadEnd(CaseRuntime rt)
+        {
+            if (rt == null || !rt.IsOpen) return;
+            rt.outcome = CaseOutcome.DeadEnd;
+            RefreshVisibility();
+            OnCasesChanged?.Invoke();
+        }
+
+        public void CaseChanged(CaseRuntime rt) => OnCasesChanged?.Invoke();
+
+        public string Interpolate(string text, CaseRuntime rt)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf('{') < 0) return text;
+            var mm = MoneyManager.I;
+            text = text.Replace("{total}", MoneyManager.Usd(mm ? mm.totalCollected : 0))
+                       .Replace("{target}", MoneyManager.Usd(mm ? mm.target : 0));
+            if (rt != null)
+                text = text.Replace("{name}", rt.displayName).Replace("{owed}", MoneyManager.Usd(rt.owed));
+            return text;
         }
     }
 }

@@ -1,46 +1,72 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace DebtJam
 {
+    /// <summary>Checks whether an action on a case can start, charges its time and hands back the conversation.</summary>
     public class ActionExecutor : MonoBehaviour
     {
         public static ActionExecutor I { get; private set; }
-        void Awake() { if (I && I != this) { Destroy(gameObject); return; } I = this; DontDestroyOnLoad(gameObject); }
 
-        // ✅ Call=120min, SMS=60min, Visit=180min
-        int CostMinutes(ActionType t) => t == ActionType.Call ? 120 : (t == ActionType.SMS ? 60 : 180);
+        [Header("Default time cost in minutes (a story file can override with @cost in its entry node)")]
+        public int callMinutes = 60;
+        public int smsMinutes = 60;
+        public int visitMinutes = 240;
 
-        public bool TryExecute(ActionCardSO card, ActionOption opt, string debtorId, out string fail)
+        void Awake()
         {
-            fail = null;
-            var cm = CaseManager.I; var clock = GameClock.I;
+            if (I && I != this) { Destroy(this); return; }
+            I = this;
+        }
 
-            if (!cm.runtimeById.TryGetValue(debtorId, out var rt)) { fail = "无此欠款人"; return false; }
-            if (!rt.isVisible) { fail = "该档案尚未出现"; return false; }
-            if (rt.outcome != CaseOutcome.Pending) { fail = "案件已终结"; return false; }
+        public static string EntryNode(ActionType t) => t switch
+        {
+            ActionType.Call => "call",
+            ActionType.SMS => "sms",
+            ActionType.Visit => "visit",
+            _ => null
+        };
 
-            int minutes = CostMinutes(card.actionType);
-            if (!clock.CanAfford(minutes)) { fail = "今天工时不足"; return false; }
+        public int DefaultCost(ActionType t) => t switch
+        {
+            ActionType.Call => callMinutes,
+            ActionType.SMS => smsMinutes,
+            ActionType.Visit => visitMinutes,
+            _ => 0
+        };
 
-            // 逐个条件检查（AND）
-            foreach (var c in opt.conditions)
+        public int CostOf(CaseRuntime rt, ActionType t) =>
+            rt == null ? DefaultCost(t) : rt.script.CostOf(EntryNode(t), DefaultCost(t));
+
+        public bool CanStart(CaseRuntime rt, ActionType t, out string reason)
+        {
+            reason = null;
+            if (rt == null) { reason = "Pick a file first"; return false; }
+            if (!rt.visible) { reason = "This file isn't on your desk yet"; return false; }
+            if (!rt.IsOpen) { reason = rt.outcome == CaseOutcome.Collected ? "Case closed: paid" : "Case closed: dead end"; return false; }
+            if (t != ActionType.Visit && !rt.HasPhone) { reason = "No phone number on file"; return false; }
+            if (t == ActionType.Visit && !rt.HasAddress) { reason = "No valid address on file"; return false; }
+            if (!rt.script.HasNode(EntryNode(t))) { reason = "Nothing to try here"; return false; }
+
+            int cost = CostOf(rt, t);
+            var clock = GameClock.I;
+            if (clock && !clock.CanAfford(cost))
             {
-                if (c == null) continue;
-                if (!c.Evaluate(rt, clock)) { fail = $"条件不满足：{c.GetReadable()}"; return false; }
+                reason = $"Not enough time today (needs {GameClock.Hours(cost)}, {GameClock.Hours(clock.minutesLeftToday)} left)";
+                return false;
             }
+            return true;
+        }
 
-            // 扣时 + 记录历史
-            clock.Spend(minutes);
-            rt.actionHistory.Add(card.actionType);
-
-            // 按顺序执行效果
-            foreach (var fx in opt.effects) if (fx != null) fx.Apply(rt);
-
-            // 刷新 UI
-            //cm.OnCaseChanged?.Invoke(rt);
-            cm.NotifyCaseChanged(rt);
+        /// <summary>Charges the time and returns a runner already positioned at the entry node.</summary>
+        public bool TryStart(CaseRuntime rt, ActionType t, out DialogueRunner runner, out string reason)
+        {
+            runner = null;
+            if (!CanStart(rt, t, out reason)) return false;
+            GameClock.I?.Spend(CostOf(rt, t));
+            rt.history.Add(t);
+            runner = new DialogueRunner(rt.script, rt, CaseManager.I);
+            runner.Begin(EntryNode(t));
             return true;
         }
     }
 }
-

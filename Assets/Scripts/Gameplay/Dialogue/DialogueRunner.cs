@@ -1,0 +1,212 @@
+using System.Collections.Generic;
+
+namespace DebtJam
+{
+    public enum DlgEventKind { Line, Notice, Choices, End }
+    public enum LineRole { Npc, Player, System }
+
+    public class DlgChoice
+    {
+        public int index;
+        public string label;
+    }
+
+    public class DlgEvent
+    {
+        public DlgEventKind kind;
+        public LineRole role;
+        public string speaker;           // display name ("" for narration)
+        public string text;
+        public List<DlgChoice> choices;
+    }
+
+    /// <summary>What dialogue commands are allowed to touch outside the case itself.</summary>
+    public interface IDialogueHost
+    {
+        void Collect(CaseRuntime rt, int amount);
+        void DeadEnd(CaseRuntime rt);
+        void CaseChanged(CaseRuntime rt);
+        string Interpolate(string text, CaseRuntime rt);
+    }
+
+    /// <summary>
+    /// Walks one conversation. Pull-based: the view calls Next() to get the next thing to show,
+    /// and Choose() when the player picks an option. Commands run silently between lines.
+    /// </summary>
+    public class DialogueRunner
+    {
+        public const string PlayerSpeaker = "Me";
+        const int MaxSteps = 2000;
+
+        readonly DialogueScript script;
+        readonly CaseRuntime rt;
+        readonly IDialogueHost host;
+        readonly Queue<DlgEvent> pending = new();
+
+        DialogueNode node;
+        int pc;
+        List<Stmt> offered;          // choices currently shown
+        bool ended;
+
+        public string LastNode => node?.id;
+        public bool Ended => ended;
+
+        public DialogueRunner(DialogueScript script, CaseRuntime rt, IDialogueHost host)
+        {
+            this.script = script; this.rt = rt; this.host = host;
+        }
+
+        public bool Begin(string entry)
+        {
+            node = script.GetNode(entry);
+            pc = 0; ended = node == null; offered = null; pending.Clear();
+            return node != null;
+        }
+
+        public DlgEvent Next()
+        {
+            if (pending.Count > 0) return pending.Dequeue();
+            if (ended || node == null) return Finish();
+            if (offered != null) return ChoicesEvent();
+
+            for (int guard = 0; guard < MaxSteps; guard++)
+            {
+                if (pending.Count > 0) return pending.Dequeue();
+                if (ended) return Finish();
+                if (pc >= node.stmts.Count) return Finish();
+
+                var st = node.stmts[pc];
+                switch (st.kind)
+                {
+                    case StmtKind.Line:
+                        pc++;
+                        return LineEvent(st);
+
+                    case StmtKind.Goto:
+                        pc++;
+                        if (st.flag == null || FlagHolds(st.flag, st.negate)) Jump(st.target);
+                        break;
+
+                    case StmtKind.Command:
+                        pc++;
+                        Run(st);
+                        break;
+
+                    case StmtKind.Choice:
+                        offered = new List<Stmt>();
+                        while (pc < node.stmts.Count && node.stmts[pc].kind == StmtKind.Choice)
+                        {
+                            var c = node.stmts[pc++];
+                            if (c.flag == null || FlagHolds(c.flag, c.negate)) offered.Add(c);
+                        }
+                        if (offered.Count == 0) { offered = null; return Finish(); }
+                        return ChoicesEvent();
+                }
+            }
+            UnityEngine.Debug.LogError($"[Dialogue] {script.sourceName}: too many steps (loop?) at node '{node?.id}'");
+            return Finish();
+        }
+
+        public void Choose(int index)
+        {
+            if (offered == null || index < 0 || index >= offered.Count) return;
+            var c = offered[index];
+            offered = null;
+            pending.Enqueue(new DlgEvent { kind = DlgEventKind.Line, role = LineRole.Player, speaker = PlayerSpeaker, text = Text(c.say) });
+            Jump(c.target);
+        }
+
+        void Jump(string target)
+        {
+            if (target == DialogueScript.End) { ended = true; return; }
+            node = script.GetNode(target);
+            pc = 0;
+            if (node == null) ended = true;
+        }
+
+        DlgEvent ChoicesEvent()
+        {
+            var list = new List<DlgChoice>();
+            for (int i = 0; i < offered.Count; i++) list.Add(new DlgChoice { index = i, label = Text(offered[i].text) });
+            return new DlgEvent { kind = DlgEventKind.Choices, choices = list };
+        }
+
+        DlgEvent Finish()
+        {
+            ended = true;
+            return new DlgEvent { kind = DlgEventKind.End };
+        }
+
+        DlgEvent LineEvent(Stmt st)
+        {
+            var role = st.speaker == null || st.speaker == "System" ? LineRole.System
+                     : st.speaker == PlayerSpeaker ? LineRole.Player : LineRole.Npc;
+            return new DlgEvent
+            {
+                kind = DlgEventKind.Line, role = role,
+                speaker = role == LineRole.System ? "" : st.speaker,
+                text = Text(st.text)
+            };
+        }
+
+        string Text(string s) => host != null ? host.Interpolate(s, rt) : s;
+
+        bool FlagHolds(string flag, bool negate)
+        {
+            bool has = rt != null && rt.flags.Contains(flag);
+            return negate ? !has : has;
+        }
+
+        void Notice(string text) => pending.Enqueue(new DlgEvent { kind = DlgEventKind.Notice, role = LineRole.System, speaker = "", text = text });
+
+        void Run(Stmt st)
+        {
+            string arg = st.text;
+            switch (st.cmd)
+            {
+                case "end": ended = true; return;
+                case "cost": return; // read before the action starts, see DialogueScript.CostOf
+            }
+            if (rt == null) return; // story scripts (intro / endings) have no case to change
+
+            switch (st.cmd)
+            {
+                case "collect":
+                {
+                    int amount = int.TryParse(arg, out int a) ? a : rt.owed;
+                    if (rt.outcome != CaseOutcome.Pending) return;
+                    host?.Collect(rt, amount);
+                    Notice($"+${amount:n0} collected");
+                    return;
+                }
+                case "deadend":
+                    if (rt.outcome != CaseOutcome.Pending) return;
+                    host?.DeadEnd(rt);
+                    Notice("Case closed: dead end");
+                    return;
+                case "fact":
+                case "blur":
+                case "fakefact":
+                {
+                    if (!DialogueScript.SplitFact(arg, out var key, out var val)) return;
+                    var state = st.cmd == "fact" ? FactState.KnownTrue : st.cmd == "blur" ? FactState.Unknown : FactState.Fake;
+                    if (rt.SetFact(key, Text(val), state)) Notice($"Profile updated: {key}");
+                    break;
+                }
+                case "phone":
+                    rt.phone = arg;
+                    if (rt.SetFact("Phone", arg, FactState.KnownTrue)) Notice("New number: " + arg);
+                    break;
+                case "address":
+                    rt.address = arg;
+                    if (rt.SetFact("Address", arg, FactState.KnownTrue)) Notice("New address: " + arg);
+                    break;
+                case "nophone": rt.phone = null; break;
+                case "noaddress": rt.address = null; break;
+                case "set": if (arg.Length > 0) rt.flags.Add(arg); break;
+                case "unset": rt.flags.Remove(arg); break;
+            }
+            host?.CaseChanged(rt);
+        }
+    }
+}

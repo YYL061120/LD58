@@ -1,35 +1,48 @@
-﻿using UnityEngine;
 using System;
+using UnityEngine;
 
 namespace DebtJam
 {
     public class MoneyManager : MonoBehaviour
     {
         public static MoneyManager I { get; private set; }
+
+        [Header("Targets")]
+        public int target = 40000;
+        [Tooltip("Below this the boss is not amused (bad ending).")]
+        public int normalThreshold = 20000;
+
+        [Header("Runtime (read only)")]
         public int totalCollected;
-        public event Action<int> OnMoneyChanged;
+        public int collectedToday;
+
+        public event Action OnMoneyChanged;
 
         void Awake()
         {
-            if (I && I != this) { Destroy(gameObject); return; }
+            if (I && I != this) { Destroy(this); return; }
             I = this;
-            DontDestroyOnLoad(gameObject);
         }
 
         public void Add(int amount)
         {
-            totalCollected += Mathf.Max(0, amount);
-            OnMoneyChanged?.Invoke(totalCollected);
+            amount = Mathf.Max(0, amount);
+            totalCollected += amount;
+            collectedToday += amount;
+            OnMoneyChanged?.Invoke();
         }
 
-        public string GetEnding()
-        {
-            int m = totalCollected;
-            if (m >= 50000) return "S 结局：破纪录";
-            if (m >= 40000) return "A 结局：王牌";
-            if (m >= 25000) return "B 结局：骨干";
-            if (m >= 10000) return "C 结局：达标";
-            return "D 结局：未达标";
-        }
+        public void StartNewDay() { collectedToday = 0; OnMoneyChanged?.Invoke(); }
+
+        /// <summary>Node in Story.txt that plays at the end of the week.</summary>
+        public string EndingNode() =>
+            totalCollected >= target ? "ending_good" :
+            totalCollected >= normalThreshold ? "ending_normal" : "ending_bad";
+
+        public string EndingTitle() =>
+            totalCollected >= target ? "Target reached" :
+            totalCollected >= normalThreshold ? "Surviving, barely" : "On the verge of being fired";
+
+        public static string Usd(int v) => "$" + v.ToString("n0", System.Globalization.CultureInfo.InvariantCulture);
     }
 }

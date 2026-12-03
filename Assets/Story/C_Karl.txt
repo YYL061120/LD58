@@ -1,0 +1,17 @@
+# File C - Karl. Placeholder. Planned: never picks up, never replies, no address. A dead end.
+@name Karl
+@owed 10000
+@unlock A
+@phone 08650888581
+@fact Age = Around 40
+@blur Occupation = Self-employed
+@blur Reason for debt = Business loan, $10,000
+@blur Address = Pending update (no matching record)
+
+=== call
+@cost 0
+System: [Work in progress] Karl's case hasn't been written yet. This call costs no time.
+
+=== sms
+@cost 0
+System: [Work in progress] Karl's case hasn't been written yet. This text costs no time.

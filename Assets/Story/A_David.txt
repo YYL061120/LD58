@@ -1,0 +1,88 @@
+# File A - David. A college student who co-signed a loan for a friend.
+# All three actions succeed. Call and text get the full $3,000; the visit only gets $2,000.
+
+@name David
+@owed 3000
+@phone 2137160915
+@address College Dorm
+@fact Age = 20
+@fact Occupation = College student
+@blur Reason for debt = Personal loan, $3,000
+@note Should be an easy one. Phone, text or visit.
+
+=== call
+@cost 60
+Me: Hello, Mr. David.
+System: (His voice is shaking.)
+David: Hello? Who... who is this?
+* [Firm] This is the Debt Recovery Agency. You need to make your payment immediately. -> panic_firm
+* [Polite] I'm calling about your $3,000 invoice. There seems to be an issue I'd like to clarify. -> panic_polite
+
+=== sms
+@cost 60
+Me: Hello, Mr. David. This is about your account with us.
+David: who is this??
+* [Firm] Debt Recovery Agency. You need to make your payment immediately. -> panic_firm
+* [Polite] It's about your $3,000 invoice. There seems to be an issue I'd like to clarify. -> panic_polite
+
+=== panic_firm
+@set pressured
+-> panic
+
+=== panic_polite
+@set kind
+-> panic
+
+=== panic
+David: That's not my money! I just signed for a friend. I didn't know it'd turn out like this!
+@fact Reason for debt = Co-signed a $3,000 loan for a friend
+David: He said he just needed the money to buy some fancy gifts to impress a girl he liked.
+David: She took the gifts and disappeared, and my friend... he never came back to school after that.
+David: Please, just let me go! I swear I'll never do something like this again!
+* [Pressure] You need to pay today. Otherwise I might have to "visit" you in person for a little chat. -> pay_scared
+* [Reassure] I know everyone goes through hard times. Pay it off and we won't bother you again. Maybe we can even help you find your friend. -> pay_calm
+
+=== pay_scared
+? pressured -> pay_terrified
+David: I... I understand. I'll call your company right away.
+-> collect
+
+=== pay_terrified
+David: O-okay! Okay! I'll call your company right now, I swear!
+-> collect
+
+=== pay_calm
+David: I... I understand. Thank you. I'll call your company right away.
+-> collect
+
+=== collect
+@collect 3000
+System: Within the hour, David wires the full $3,000.
+
+=== visit
+@cost 240
+System: You follow the file to David's college dormitory.
+System: A run-down dorm building. Old club posters peel off the walls.
+System: You ring the doorbell. A thin young man opens the door, eyes heavy from lack of sleep.
+David: Y-you... you're here to collect debt, aren't you?
+* [Direct] Yes. You need to pay what you owe. -> visit_direct
+* [Gentle] I'm just here to understand what happened. -> visit_gentle
+
+=== visit_direct
+@set pressured
+System: He flinches and grips the door frame.
+-> visit_story
+
+=== visit_gentle
+@set kind
+System: His shoulders drop a little. He lets you into the hallway.
+-> visit_story
+
+=== visit_story
+David: That loan... Chris tricked me into signing it. He said it was urgent.
+David: He blew it on gifts for some girl, and a new graphics card. Then he dropped out and disappeared.
+@fact Reason for debt = Co-signed a $3,000 loan for his friend Chris
+@fact Friend = Chris (dropped out, missing)
+David: This is all I have left. Two thousand bucks. If you want it, just take it.
+@collect 2000
+System: You leave with $2,000. The other $1,000 left town with Chris.

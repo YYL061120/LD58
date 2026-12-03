@@ -1,0 +1,21 @@
+# File F - Josiah. Placeholder. Planned: the store is empty; calls or texts reveal Khalid Exchange in the East District.
+@name Josiah
+@owed 30000
+@unlock B
+@phone 99869197347
+@address Store (front address)
+@fact Age = 40s
+@blur Occupation = Store owner
+@blur Reason for debt = Goods dispute, $30,000
+
+=== call
+@cost 0
+System: [Work in progress] Josiah's case hasn't been written yet. This call costs no time.
+
+=== sms
+@cost 0
+System: [Work in progress] Josiah's case hasn't been written yet. This text costs no time.
+
+=== visit
+@cost 0
+System: [Work in progress] Josiah's case hasn't been written yet. This visit costs no time.

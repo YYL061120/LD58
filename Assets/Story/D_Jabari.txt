@@ -1,0 +1,18 @@
+# File D - Jabari. Placeholder. Planned: old number belongs to a stranger; a new number and the South District address can be found.
+@name Jabari
+@owed 15000
+@unlock B
+@phone 72363480811
+@fact Age = 30s
+@fact Occupation = Entrepreneur (small clothing brand)
+@blur Reason for debt = Business expansion loan, $15,000
+@blur Address = No record (possibly relocated)
+@note Phone number may be outdated.
+
+=== call
+@cost 0
+System: [Work in progress] Jabari's case hasn't been written yet. This call costs no time.
+
+=== sms
+@cost 0
+System: [Work in progress] Jabari's case hasn't been written yet. This text costs no time.

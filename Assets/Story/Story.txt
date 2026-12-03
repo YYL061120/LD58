@@ -1,0 +1,38 @@
+# Scenes that belong to no debtor: the Monday intro and the three Friday endings.
+# The game picks the ending from the week's total: under $20,000 bad, under the target normal, otherwise good.
+
+=== intro
+System: Monday morning. Your computer screen flickers on, and the boss appears on it.
+Boss: Xiaobao, you know the company's in a pretty bad financial spot lately.
+Boss: If you don't collect enough debts this week, I might have to let you go.
+Boss: But if you do well... I'll make sure you're rewarded. Now, get to work.
+Me: Man, the boss is laying it on thick again...
+Me: Whatever, better just get to work. Rent's due in less than a week, and I'm not planning to sleep on the street.
+System: This week's target: {target}. Six hours a day, Monday to Friday.
+System: Debtor files and texts are on the computer. Call from the desk phone. Take the car keys to visit someone at home.
+System: A call or a text takes about an hour. A home visit takes half a day.
+
+=== ending_bad
+System: Friday night. The screen flickers to life. The boss's brow is furrowed, his voice calm but cold.
+Boss: Xiaobao... let me see how you did this week.
+Boss: Oh no... only {total}? Do you even realize what kind of situation our company is in right now?
+System: He taps the table lightly.
+Boss: I don't need excuses. I need results. You know there are plenty of people waiting to take your seat.
+Me: The air smells of coffee and old machines. Then I remember my landlord's unread message. "Rent's due next week."
+System: The screen fades to black. Only the red blinking bill notice is left in the corner.
+
+=== ending_normal
+System: You stretch as the system uploads the weekly report. The boss pops up again, softer this time.
+Boss: Hmm... {total}? Not bad, Xiaobao. At least the company can survive a few more days.
+Boss: Keep it up. Maybe next month I'll approve a little bonus for you.
+Me: A bonus? He's been saying that for a year. Still... this week wasn't too bad.
+System: You close your laptop. The office lights stay on, but the city outside is already dark.
+
+=== ending_good
+System: Rain falls outside the office window. "Target Achieved" flashes softly on your screen.
+Boss: Ah, Xiaobao, you really nailed it this time! {total}!
+Boss: Looks like you've finally found your rhythm. I told you, hard work pays off.
+System: He raises his cup of coffee.
+Boss: I've approved your bonus for the month. Come see me Monday to sign it.
+Me: All those late nights, the hung-up calls, the empty takeout boxes... finally, they mean something.
+System: You shut down your computer. Outside, the rain stops, and the city lights shimmer on the glass.

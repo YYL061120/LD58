@@ -1,0 +1,19 @@
+# File B - Dale. Placeholder: profile only, conversations come in the next phase.
+# Planned: no valid address at first; call or text reveals the industrial district; the visit collects.
+@name Dale
+@owed 7000
+@unlock A
+@phone 54401564590
+@fact Age = 27
+@fact Occupation = Technical engineer
+@blur Reason for debt = Project loan
+@blur Address = Rented apartment (updated)
+@note Address on file is no longer valid. Try a call or a text first.
+
+=== call
+@cost 0
+System: [Work in progress] Dale's case hasn't been written yet. This call costs no time.
+
+=== sms
+@cost 0
+System: [Work in progress] Dale's case hasn't been written yet. This text costs no time.

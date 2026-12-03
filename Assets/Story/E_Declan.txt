@@ -1,0 +1,17 @@
+# File E - Declan. Placeholder. Planned: the number was reassigned; the address it leads to is wrong. A trap.
+@name Declan
+@owed 20000
+@unlock B
+@phone 25043961392
+@fact Age = 20s
+@blur Occupation = Construction worker
+@blur Reason for debt = Loan for family immigration plan, $20,000
+@blur Address = No record (suspected missing)
+
+=== call
+@cost 0
+System: [Work in progress] Declan's case hasn't been written yet. This call costs no time.
+
+=== sms
+@cost 0
+System: [Work in progress] Declan's case hasn't been written yet. This text costs no time.

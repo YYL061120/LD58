@@ -1,8 +1,10 @@
-# File B - Dale. Placeholder: profile only, conversations come in the next phase.
-# Planned: no valid address at first; call or text reveals the industrial district; the visit collects.
+# File B - Dale. A technical engineer left holding the loan of a company that went bankrupt.
+# Listen to her on the phone and she settles the $7,000 there and then, or gives you her warehouse for a visit.
+# Push her and she stops picking up; then a text (she writes down the warehouse address) and a visit get the money.
+
 @name Dale
 @owed 7000
-@unlock A
+@unlock C
 @phone 54401564590
 @fact Age = 27
 @fact Occupation = Technical engineer
@@ -11,9 +13,113 @@
 @note Address on file is no longer valid. Try a call or a text first.
 
 === call
-@cost 0
-System: [Work in progress] Dale's case hasn't been written yet. This call costs no time.
+@cost 60
+? angry -> call_angry
+? found -> call_known
+Dale: Hello? You guys again? I've already explained about that money.
+System: (Her tone is flat and cold.)
+* [Firm] Please repay the $7,000 immediately, or we'll have to take action. -> call_firm
+* [Reasonable] We noticed a discrepancy in the record. Could you tell me your side of the story? -> call_reasonable
+
+=== call_firm
+@set angry
+@show dale angry
+@shake
+Dale: That debt isn't just mine! The project was never settled, and somehow they dumped the whole bill on me!
+@fact Reason for debt = Unsettled project, liability transferred
+@call hungup
+System: She hangs up on you. You don't think she'll pick up for you again.
+
+=== call_reasonable
+System: (Her voice softens a little.)
+Dale: That debt was supposed to be the company's responsibility. They went bankrupt, and the contract got voided.
+Dale: They told me my signature was just a formality. Then the bank sent the whole bill to me.
+@fact Reason for debt = Company went bankrupt, loan shifted onto her
+@fact Role in loan = Guarantor (told it was a formality)
+Dale: I'm not hiding. I'm just tired of being treated like a criminal.
+* [Settle] Then let's end it today. Pay the $7,000 and I'll close the file myself. No more calls. -> call_settle
+* [Meet] Where can I find you, so we can sort this out in person? -> call_address
+
+=== call_settle
+System: A long pause. You can hear her typing.
+Dale: ...No more calls. Promise me that.
+Me: You have my word.
+@sfx keyboard
+Dale: Done. Check your account.
+@collect 7000
+System: $7,000, transferred before the call even ends. No drive, no knocking.
+
+=== call_address
+Dale: In person? I work out of the old warehouses in the industrial district now.
+Dale: Come by if you have to. I'm not running.
+@address Old Warehouse Zone, Industrial District
+@set found
+
+# She told you where she is; she'd still rather not see you
+=== call_known
+Dale: You know where I am.
+* [Settle] Let's finish it over the phone instead. $7,000, and the calls stop. -> call_settle
+* [Visit] I'll come by. -> end
+
+# After a firm call she won't pick up for you
+=== call_angry
+@call noanswer
+@sfx unreachable
+System: It rings out. She declines the call.
+System: After last time, she won't pick up for you. A text might still get through.
 
 === sms
-@cost 0
-System: [Work in progress] Dale's case hasn't been written yet. This text costs no time.
+@cost 60
+? found -> sms_again
+? angry -> sms_angry
+Me: Hello, please confirm your loan repayment arrangement.
+Dale: You people keep bothering me. That debt belongs to the project team, not me.
+Me: Please confirm your current address so we can reconcile the record.
+Dale: I've already moved to the industrial district. I'm not in the old apartment anymore.
+Dale: I work out of one of the old warehouses now... so stop coming after me.
+@address Old Warehouse Zone, Industrial District
+@set found
+System: You can visit her now.
+
+=== sms_angry
+Me: I'm sorry about the call. I'd still like to settle this properly.
+Dale: Don't call me again.
+Dale: If you want the money, come to the old warehouses in the industrial district. Say it to my face.
+@address Old Warehouse Zone, Industrial District
+@set found
+System: You can visit her now.
+
+=== sms_again
+Me: Just confirming you're still at the warehouse.
+Dale: Come by if you have to. I'm not running.
+
+=== visit
+@cost 240
+@hide
+System: Dusk in the industrial district. The air smells of rust and machine oil.
+System: A warehouse door hangs half open. Inside, a laptop glows on a makeshift desk.
+@sfx knock
+@wait 0.4
+@show dale
+System: Dale steps out into the doorway, the screen's glow still on her tired face. She doesn't look surprised at all.
+Dale: So, you finally came. That debt... I gave up fighting it a long time ago.
+* [Press on] Then let's settle it. The full $7,000, today. -> visit_press
+* [Listen] Before that, tell me what really happened. -> visit_listen
+
+=== visit_press
+System: Dale gives a weary smile. She pulls a repayment form across the desk and signs it without a word.
+-> visit_pay
+
+=== visit_listen
+System: You pull up a crate and sit down across from her.
+Dale: They said it was just a guarantee signature. A formality. I never expected to be liable for everything.
+@fact Role in loan = Guarantor (told it was a formality)
+Dale: Seven thousand dollars... it's just a number to them.
+Me: Not every debtor is running away. Some are just caught in the system.
+System: She looks at you for a long moment. Then she signs the repayment form.
+-> visit_pay
+
+=== visit_pay
+@fact Reason for debt = Company went bankrupt, loan shifted onto her
+@collect 7000
+System: The transfer clears before you're back at the car. $7,000, in full.

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -30,6 +31,7 @@ namespace DebtJam.EditorTools
             public int collected;
             public int events;
             public bool loop;
+            public HashSet<string> flags;
         }
 
         [MenuItem("Tools/Debtline/Check Story Files")]
@@ -51,13 +53,14 @@ namespace DebtJam.EditorTools
                 errors.AddRange(s.errors);
             }
 
-            // Story.txt: intro + three endings
+            // Story.txt: intro, three endings, and the boss's answers to a dead-end report
             if (scripts.TryGetValue("Story", out var story))
             {
-                foreach (var n in new[] { "intro", "ending_bad", "ending_normal", "ending_good" })
+                var needed = new[] { "intro", "ending_bad", "ending_normal", "ending_good", "writeoff_ok", "writeoff_no" };
+                foreach (var n in needed)
                     if (!story.HasNode(n)) errors.Add($"Story.txt: missing node '{n}'");
-                foreach (var n in new[] { "intro", "ending_bad", "ending_normal", "ending_good" })
-                    if (story.HasNode(n)) Walk(story, null, n, errors, report, "Story");
+                foreach (var n in story.nodes.Keys.ToList())
+                    Walk(story, null, n, errors, report, "Story");
             }
             else errors.Add("Story.txt is missing");
 
@@ -88,7 +91,21 @@ namespace DebtJam.EditorTools
                 foreach (var n in s.nodes.Keys.Where(n => !reached.Contains(n)))
                     report.Add($"warning: {kv.Key}: node '{n}' is never reached");
 
-                foreach (var e in entries) Walk(s, id, e, errors, report, kv.Key);
+                var all = new List<PathResult>();
+                foreach (var e in entries) all.AddRange(Walk(s, id, e, errors, report, kv.Key));
+
+                // a file that can be reported as a dead end: its proof must be something a conversation can find
+                if (probe.IsDeadFile)
+                {
+                    foreach (var f in probe.proof)
+                        if (!s.nodes.Values.Any(n => n.stmts.Any(st => st.kind == StmtKind.Command && st.cmd == "set" && st.text.Trim() == f)))
+                            errors.Add($"{kv.Key}: @proof '{f}' is never @set by any node");
+                    if (!all.Any(r => r.flags.Overlaps(probe.proof)))
+                        errors.Add($"{kv.Key}: no single call, text or visit finds the proof ({string.Join(", ", probe.proof)})");
+                    if (story != null && !story.HasNode("writeoff_ok_" + id))
+                        report.Add($"{kv.Key}: dead file, the boss uses the generic writeoff_ok scene");
+                    report.Add($"{kv.Key}: dead file, proof: {string.Join(", ", probe.proof)}");
+                }
             }
 
             foreach (var kv in scripts.Where(k => k.Key != "Story"))
@@ -107,7 +124,7 @@ namespace DebtJam.EditorTools
         }
 
         /// <summary>Plays one entry down every choice path from a fresh case.</summary>
-        static List<PathResult> Walk(DialogueScript s, string id, string entry, List<string> errors, List<string> report, string label)
+        static List<PathResult> Walk(DialogueScript s, string id, string entry, List<string> errors, List<string> report, string label, Action<CaseRuntime> prep = null)
         {
             var results = new List<PathResult>();
             var todo = new Queue<List<int>>();
@@ -118,6 +135,7 @@ namespace DebtJam.EditorTools
             {
                 var path = todo.Dequeue();
                 var rt = id == null ? null : new CaseRuntime(null, s, id);
+                if (rt != null) prep?.Invoke(rt);
                 var runner = new DialogueRunner(s, rt, host);
                 runner.Begin(entry);
                 int step = 0, events = 0;
@@ -133,7 +151,7 @@ namespace DebtJam.EditorTools
                     goto next;
                 }
                 if (loop) errors.Add($"{label}/{entry}: path [{string.Join(",", path)}] never ends (loop?)");
-                results.Add(new PathResult { choices = path, outcome = rt?.outcome ?? CaseOutcome.Pending, collected = rt?.collected ?? 0, events = events, loop = loop });
+                results.Add(new PathResult { choices = path, outcome = rt?.outcome ?? CaseOutcome.Pending, collected = rt?.collected ?? 0, events = events, loop = loop, flags = rt != null ? new HashSet<string>(rt.flags) : new HashSet<string>() });
                 next:;
             }
             if (guard >= MaxPaths) report.Add($"warning: {label}/{entry}: stopped after {MaxPaths} paths");
@@ -155,8 +173,20 @@ namespace DebtJam.EditorTools
                 var results = Walk(s, "A", kv.Key, errors, new List<string>(), "A_David");
                 if (results.Count == 0) { errors.Add($"A_David/{kv.Key}: no complete path"); continue; }
                 foreach (var r in results)
-                    if (r.outcome != CaseOutcome.Collected || r.collected != kv.Value)
-                        errors.Add($"A_David/{kv.Key}: path [{string.Join(",", r.choices)}] ends {r.outcome} ${r.collected}, expected collected ${kv.Value}");
+                {
+                    bool paid = r.outcome == CaseOutcome.Collected && r.collected == kv.Value;
+                    bool spooked = kv.Key != "visit" && r.outcome == CaseOutcome.Pending && r.flags.Contains("spooked");
+                    if (!paid && !spooked)
+                        errors.Add($"A_David/{kv.Key}: path [{string.Join(",", r.choices)}] ends {r.outcome} ${r.collected}, expected collected ${kv.Value} (or spooked)");
+                }
+                if (kv.Key != "visit" && !results.Any(r => r.outcome == CaseOutcome.Collected))
+                    errors.Add($"A_David/{kv.Key}: no path collects on the first contact");
+                if (kv.Key == "visit") continue;
+                // after a spooked hang-up, the next call or text pays in full
+                var again = Walk(s, "A", kv.Key, errors, new List<string>(), "A_David", rt => rt.flags.Add("spooked"));
+                foreach (var r in again)
+                    if (r.outcome != CaseOutcome.Collected || r.collected != 3000)
+                        errors.Add($"A_David/{kv.Key} after spooked: path [{string.Join(",", r.choices)}] ends {r.outcome} ${r.collected}, expected collected $3000");
             }
             var cost = new Dictionary<string, int> { { "call", 60 }, { "sms", 60 }, { "visit", 240 } };
             foreach (var kv in cost)

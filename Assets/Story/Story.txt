@@ -1,35 +1,110 @@
-# Scenes that belong to no debtor: the Monday intro and the three Friday endings.
+# Scenes that belong to no debtor: the Monday intro, the boss's answer to a dead-end report, and the three Friday endings.
 # The game picks the ending from the week's total: under $20,000 bad, under the target normal, otherwise good.
+# The target is $50,000, minus half of every file the player proves dead and reports.
 
 === intro
-System: Monday morning. Your computer screen flickers on, and the boss appears on it.
-Boss: Xiaobao, you know the company's in a pretty bad financial spot lately.
-Boss: If you don't collect enough debts this week, I might have to let you go.
-Boss: But if you do well... I'll make sure you're rewarded. Now, get to work.
-Me: Man, the boss is laying it on thick again...
-Me: Whatever, better just get to work. Rent's due in less than a week, and I'm not planning to sleep on the street.
-System: This week's target: {target}. Six hours a day, Monday to Friday.
-System: Debtor files and texts are on the computer. Call from the desk phone. Take the car keys to visit someone at home.
-System: A call or a text takes about an hour. A home visit takes half a day.
+@sfx tick
+System: Monday. Your shift starts at noon, and the coffee is still too hot to drink.
+@sfx pop
+System: Your screen flickers. A video call opens <shake>all by itself</shake>.
+Boss: Xiaobao! Good, you're in.
+@show boss angry
+Boss: I'll be straight with you. This company is <shake>bleeding money</shake>.
+Boss: There's a stack of unpaid accounts on your desk, and nobody is picking up for me.
+@shake
+Boss: <big>{target}</big>. By Friday, six o'clock.
+Boss: Or don't bother coming in <shake>next Monday</shake>.
+@show boss
+Boss: Some of those files are <wave>dead money</wave>. People skip the country, numbers change hands.
+Boss: If you can <pop>prove</pop> a file is dead, report it from the file. I'll take <pop>half</pop> of it off your number.
+Boss: Guess wrong and you've wasted my time. That's an <shake>hour</shake> off your day.
+@show boss smile
+Boss: But hey! Hit that number and there's a <pop>bonus</pop> in it for you. A big one. Probably.
+@show boss
+@sfx hangup
+System: The call drops before you can say a word.
+Me: "Probably." He said that <wave>last year</wave> too...
+Me: And the landlord wants <pop>rent</pop> by Sunday. No pressure.
+System: <pop>{target}</pop> in five days. Six hours on the clock each day.
+System: The <pop>computer</pop> has the files and texts. The <pop>desk phone</pop> makes calls. The <pop>car keys</pop> get you to their door.
+System: A call or a text takes about <pop>an hour</pop>. A home visit takes <pop>half a day</pop>.
+
+# ---- Dead-end reports. {name} and {cut} are the reported file and the half that comes off the target. ----
+# The game plays writeoff_ok_<file id> if there is one, else writeoff_ok. Every wrong report gets writeoff_no,
+# whether the file is alive or the proof just isn't in yet, so a report never gives the answer away.
+
+# Karl: always the first dead file on the desk
+=== writeoff_ok_C
+@sfx pop
+System: The screen flickers. A video call opens <shake>all by itself</shake>. Again.
+@show boss
+Boss: Xiaobao. You sent me a report on {name}?
+Boss: Shop shut, phone handed off, a one-way ticket in March...
+@show boss smile
+Boss: Ha! And you didn't waste a single drive on him. <pop>Good work.</pop>
+Boss: Like I said: half comes off your number. <pop>{cut}</pop>, gone.
+Boss: Keep your eyes open. He won't be the only ghost in that stack.
+@sfx hangup
+System: Your target just got smaller.
+
+# Declan: the number changed hands
+=== writeoff_ok_E
+@sfx pop
+System: The screen flickers. The boss leans close to his camera.
+@show boss
+Boss: {name}'s number went to some stranger two months ago, and you caught it <wave>before</wave> driving across town?
+@show boss smile
+Boss: That's what I pay you for. Well. Almost pay you.
+Boss: <pop>{cut}</pop> off your number. Keep it up.
+@sfx hangup
+
+=== writeoff_ok
+@sfx pop
+System: The screen flickers. The boss is already on the line.
+@show boss
+Boss: {name}. I read your report.
+@show boss smile
+Boss: You're right, that money isn't coming back. Good catch.
+Boss: I'll take <pop>{cut}</pop> off your number. Now go get me the rest.
+@sfx hangup
+
+=== writeoff_no
+@sfx pop
+System: The screen flickers. The boss does not look pleased.
+@show boss angry
+Boss: A dead end? {name}? Based on <shake>what</shake>?
+Boss: People "disappear" all the time. Then they turn up at the beach with a new phone.
+Boss: Bring me <pop>proof</pop>, or bring me the money. Not guesses.
+@sfx hangup
+System: An hour gone, and {name}'s file is still open.
 
 === ending_bad
 System: Friday night. The screen flickers to life. The boss's brow is furrowed, his voice calm but cold.
+@show boss angry
 Boss: Xiaobao... let me see how you did this week.
 Boss: Oh no... only {total}? Do you even realize what kind of situation our company is in right now?
+@sfx knock
 System: He taps the table lightly.
 Boss: I don't need excuses. I need results. You know there are plenty of people waiting to take your seat.
+@sfx hangup
+@hide
+@bg black
 Me: The air smells of coffee and old machines. Then I remember my landlord's unread message. "Rent's due next week."
 System: The screen fades to black. Only the red blinking bill notice is left in the corner.
 
 === ending_normal
+@sfx keyboard
 System: You stretch as the system uploads the weekly report. The boss pops up again, softer this time.
 Boss: Hmm... {total}? Not bad, Xiaobao. At least the company can survive a few more days.
+@show boss smile
 Boss: Keep it up. Maybe next month I'll approve a little bonus for you.
 Me: A bonus? He's been saying that for a year. Still... this week wasn't too bad.
 System: You close your laptop. The office lights stay on, but the city outside is already dark.
 
 === ending_good
 System: Rain falls outside the office window. "Target Achieved" flashes softly on your screen.
+@sfx success
+@show boss smile
 Boss: Ah, Xiaobao, you really nailed it this time! {total}!
 Boss: Looks like you've finally found your rhythm. I told you, hard work pays off.
 System: He raises his cup of coffee.

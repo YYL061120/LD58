@@ -238,6 +238,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ui: {fileID: 444965603}
   skipTitle: 0
+  devMenu: 1
 --- !u!114 &444965603
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -287,8 +288,15 @@ MonoBehaviour:
     bgm: {fileID: 8300000, guid: 147d3223ec11f4440acf01911a3440dd, type: 3}
     endBad: {fileID: 8300000, guid: d08ff1efde40b1947827f20eeb376310, type: 3}
     endNormal: {fileID: 8300000, guid: 4ed9cfaa76420a14b8af8e59ad9dc4e6, type: 3}
+    door: {fileID: 8300000, guid: 82589da81f9ba9b4fbe4898891305985, type: 3}
+    whoosh: {fileID: 8300000, guid: 335162bd9d0270545bf56dfeb5b483dc, type: 3}
+    snap: {fileID: 8300000, guid: bfbeabca945c64e4bbfc0f46cc8ca56c, type: 3}
+    keyboard: {fileID: 8300000, guid: 6ea274f9017c5f048b483878fea1195a, type: 3}
+    ambFactory: {fileID: 8300000, guid: c99edd345783a8845a77e747de688d4f, type: 3}
+    ambApartment: {fileID: 8300000, guid: 1337b1dbcca9e7c4f807a7a38c21a557, type: 3}
   musicVolume: 0.35
   sfxVolume: 0.8
+  ambienceVolume: 0.35
 --- !u!1 &451132455
 GameObject:
   m_ObjectHideFlags: 0

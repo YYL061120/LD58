@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace DebtJam
 {
-    public enum DlgEventKind { Line, Notice, Choices, End }
+    public enum DlgEventKind { Line, Notice, Choices, End, Stage }
     public enum LineRole { Npc, Player, System }
 
     public class DlgChoice
@@ -18,6 +18,8 @@ namespace DebtJam
         public string speaker;           // display name ("" for narration)
         public string text;
         public List<DlgChoice> choices;
+        public string cmd;               // Stage: bg / show / hide / call / sfx / shake / wait. Notice: collect / deadend / fact / blur / fakefact / phone / address
+        public string arg;               // the command's argument (Notice: amount, profile key, number or address)
     }
 
     /// <summary>What dialogue commands are allowed to touch outside the case itself.</summary>
@@ -157,7 +159,8 @@ namespace DebtJam
             return negate ? !has : has;
         }
 
-        void Notice(string text) => pending.Enqueue(new DlgEvent { kind = DlgEventKind.Notice, role = LineRole.System, speaker = "", text = text });
+        void Notice(string text, string cmd, string arg = null) =>
+            pending.Enqueue(new DlgEvent { kind = DlgEventKind.Notice, role = LineRole.System, speaker = "", text = text, cmd = cmd, arg = arg });
 
         void Run(Stmt st)
         {
@@ -166,6 +169,12 @@ namespace DebtJam
             {
                 case "end": ended = true; return;
                 case "cost": return; // read before the action starts, see DialogueScript.CostOf
+            }
+            if (System.Array.IndexOf(DialogueScript.StageCommands, st.cmd) >= 0)
+            {
+                // staging is for the view only and also works in story scripts
+                pending.Enqueue(new DlgEvent { kind = DlgEventKind.Stage, cmd = st.cmd, arg = arg });
+                return;
             }
             if (rt == null) return; // story scripts (intro / endings) have no case to change
 
@@ -176,13 +185,13 @@ namespace DebtJam
                     int amount = int.TryParse(arg, out int a) ? a : rt.owed;
                     if (rt.outcome != CaseOutcome.Pending) return;
                     host?.Collect(rt, amount);
-                    Notice($"+${amount:n0} collected");
+                    Notice($"+${amount:n0} collected", "collect", amount.ToString());
                     return;
                 }
                 case "deadend":
                     if (rt.outcome != CaseOutcome.Pending) return;
                     host?.DeadEnd(rt);
-                    Notice("Case closed: dead end");
+                    Notice("Case closed: dead end", "deadend");
                     return;
                 case "fact":
                 case "blur":
@@ -190,16 +199,16 @@ namespace DebtJam
                 {
                     if (!DialogueScript.SplitFact(arg, out var key, out var val)) return;
                     var state = st.cmd == "fact" ? FactState.KnownTrue : st.cmd == "blur" ? FactState.Unknown : FactState.Fake;
-                    if (rt.SetFact(key, Text(val), state)) Notice($"Profile updated: {key}");
+                    if (rt.SetFact(key, Text(val), state)) Notice($"Profile updated: {key}", st.cmd, key);
                     break;
                 }
                 case "phone":
                     rt.phone = arg;
-                    if (rt.SetFact("Phone", arg, FactState.KnownTrue)) Notice("New number: " + arg);
+                    if (rt.SetFact("Phone", arg, FactState.KnownTrue)) Notice("New number: " + arg, "phone", arg);
                     break;
                 case "address":
                     rt.address = arg;
-                    if (rt.SetFact("Address", arg, FactState.KnownTrue)) Notice("New address: " + arg);
+                    if (rt.SetFact("Address", arg, FactState.KnownTrue)) Notice("New address: " + arg, "address", arg);
                     break;
                 case "nophone": rt.phone = null; break;
                 case "noaddress": rt.address = null; break;

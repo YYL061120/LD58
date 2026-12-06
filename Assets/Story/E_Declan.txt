@@ -1,17 +1,115 @@
-# File E - Declan. Placeholder. Planned: the number was reassigned; the address it leads to is wrong. A trap.
+# File E - Declan. The trap. His old number went to a construction worker two months ago (proof: reassigned).
+# A probing call or a text gets the man to say so, and he gives you an address: his own, Willow Street No. 7.
+# Report the file once you know the number changed hands. Driving to Willow Street wastes half a day,
+# and the file closes as a dead end with nothing off the target.
+
 @name Declan
 @owed 20000
 @unlock B
+@proof reassigned
 @phone 25043961392
 @fact Age = 20s
 @blur Occupation = Construction worker
 @blur Reason for debt = Loan for family immigration plan, $20,000
 @blur Address = No record (suspected missing)
+@note Phone number active, address missing. Verify his location by phone or text.
 
 === call
-@cost 0
-System: [Work in progress] Declan's case hasn't been written yet. This call costs no time.
+@cost 120
+@show unknown
+? reassigned -> call_again
+? rebuffed -> call_retry
+System: The call connects. A young man answers, cautious, with a heavy accent.
+Man: Hello? Who's this?
+* [Direct] I'm calling about Declan's $20,000 loan. It's overdue. -> call_direct
+* [Probe] We're confirming Declan's address. This number was listed as his contact. Do you know him? -> call_probe
+
+=== call_direct
+@set rebuffed
+System: He sounds confused.
+Man: Loan? I don't know any Declan. You've got the wrong person.
+@call hungup
+System: He hangs up. No valid information.
+
+# Calling again after a direct demand: he remembers you
+=== call_retry
+Man: You again? I told you, I don't know any Declan.
+* [Direct] Somebody owes us $20,000, and this is the number on his file. -> call_direct_again
+* [Probe] I'm not accusing you. How long have you had this number? -> call_probe
+
+=== call_direct_again
+Man: Then your file is wrong. Goodbye.
+@call hungup
+
+=== call_probe
+System: He hesitates.
+Man: Declan... I don't know him. I got this number from the phone company <pop>two months ago</pop>.
+Man: People call for him all the time. A bank, a landlord, some cousin. You're not the first.
+-> number
 
 === sms
-@cost 0
-System: [Work in progress] Declan's case hasn't been written yet. This text costs no time.
+@cost 60
+? reassigned -> sms_again
+Me: Hello, we're confirming Declan's loan information. Could you help verify his current address?
+Man: who is declan
+Man: got this number from the phone company 2 months ago. people keep texting for some declan
+-> number
+
+# What makes this file provably dead. The address he gives is his own.
+=== number
+@set reassigned
+@fakefact Phone = 25043961392
+@fact Status = Number reassigned two months ago
+Me: Could I have an address? It would help us correct the record.
+Man: ...Willow Street, number 7. North District. Now stop contacting me.
+@address Willow Street No. 7, North District
+
+=== call_again
+Man: You again? I already told you everything I know. Stop calling me.
+@call hungup
+
+=== sms_again
+Me: Is Declan still around Willow Street?
+System: Read. No reply.
+
+=== visit
+@cost 240
+@hide
+System: Dusk settles over an old neighborhood in the North District.
+System: The iron gate creaks as you push it open. The house number, Willow St. 7, is fading under the rust.
+@sfx knock
+System: You knock on the door.
+@sfx door
+@show owner
+System: A young man in a work jacket opens it, tired and wary.
+Me: Hello, we're from the Debt Recovery Agency. Declan, you owe us quite a bit. You know that?
+Man: You again? I already told you, I'm not Declan! Stop harassing me!
+* [Insist] This is the address we have for Declan. The debt doesn't go away. -> visit_insist
+* [Accuse him of lying] Are you covering for him? -> visit_accuse
+
+=== visit_insist
+@show owner angry
+@shake
+System: He slams his hand on the table by the door.
+Man: You want to see my ID? I'm just a regular worker! Look, my payslip!
+System: He throws a crumpled payslip onto the table.
+Man: Your system's completely wrong!
+System: You have no words. You leave in silence.
+-> visit_end
+
+=== visit_accuse
+@show owner shocked
+Man: You've got the wrong guy! I just got his old phone number!
+@wait 1.5
+System: For a few seconds, nobody moves. Then it hits you.
+@hide
+@bg willow_inside
+System: You look past him into the room. Work uniforms, stacked lunch boxes, a narrow bed. No trace of anyone named Declan.
+System: The record doesn't match reality at all.
+-> visit_end
+
+=== visit_end
+@fakefact Address = Willow Street No. 7, North District
+@noaddress
+System: Wrong man, wrong address. The number changed hands two months ago, and you drove out here anyway.
+@deadend

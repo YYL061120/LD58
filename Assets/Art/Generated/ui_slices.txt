@@ -1,0 +1,15 @@
+# sprite left bottom right top (pixels), written by ArtDrafts/import_to_unity.py
+bar_bg 6 6 6 6
+bar_fill 6 6 6 6
+btn_disabled 15 15 15 15
+btn_hover 15 15 15 15
+btn_normal 15 15 15 15
+btn_pressed 15 15 15 15
+bubble_left 18 18 18 18
+bubble_right 18 18 18 18
+nametag 12 12 12 12
+panel_dark 18 18 18 18
+panel_paper 18 18 18 18
+panel_screen 18 18 18 18
+receipt 18 24 18 6
+titlebar_blue 9 9 9 9

@@ -1,5 +1,6 @@
 # File A - David. A college student who co-signed a loan for a friend.
-# All three actions succeed. Call and text get the full $3,000; the visit only gets $2,000.
+# Reassure him and the first call or text gets the full $3,000. Pressure him and he panics and hangs up;
+# the next call or text pays (an hour lost). The visit only gets $2,000.
 
 @name David
 @owed 3000
@@ -12,6 +13,7 @@
 
 === call
 @cost 60
+? spooked -> call_spooked
 Me: Hello, Mr. David.
 System: (His voice is shaking.)
 David: Hello? Who... who is this?
@@ -20,6 +22,7 @@ David: Hello? Who... who is this?
 
 === sms
 @cost 60
+? spooked -> sms_spooked
 Me: Hello, Mr. David. This is about your account with us.
 David: who is this??
 * [Firm] Debt Recovery Agency. You need to make your payment immediately. -> panic_firm
@@ -39,16 +42,27 @@ David: That's not my money! I just signed for a friend. I didn't know it'd turn 
 David: He said he just needed the money to buy some fancy gifts to impress a girl he liked.
 David: She took the gifts and disappeared, and my friend... he never came back to school after that.
 David: Please, just let me go! I swear I'll never do something like this again!
-* [Pressure] You need to pay today. Otherwise I might have to "visit" you in person for a little chat. -> pay_scared
+* [Pressure] You need to pay today. Otherwise I might have to "visit" you in person for a little chat. -> spooked
 * [Reassure] I know everyone goes through hard times. Pay it off and we won't bother you again. Maybe we can even help you find your friend. -> pay_calm
 
-=== pay_scared
-? pressured -> pay_terrified
-David: I... I understand. I'll call your company right away.
+# Too much, too fast: he hangs up, and pays on the next contact
+=== spooked
+@set spooked
+@shake
+David: <shake>N-no, no, no...</shake> I can't do this right now. I can't!
+System: The line goes dead. Too much, too fast.
+System: He's scared, not stubborn. Try again later, and go easier on him.
+
+=== call_spooked
+System: It rings twice. He picks up, quiet.
+David: I'm sorry I hung up on you. I talked to my parents.
+David: They're lending me the money. I'll send it right now.
 -> collect
 
-=== pay_terrified
-David: O-okay! Okay! I'll call your company right now, I swear!
+=== sms_spooked
+Me: David, it's me again. No pressure. Let's just sort this out.
+David: sorry about before. i panicked
+David: my parents are lending me the money. sending it now
 -> collect
 
 === pay_calm
@@ -63,6 +77,10 @@ System: Within the hour, David wires the full $3,000.
 @cost 240
 System: You follow the file to David's college dormitory.
 System: A run-down dorm building. Old club posters peel off the walls.
+@sfx knock
+@wait 0.6
+@sfx door
+@show david
 System: You ring the doorbell. A thin young man opens the door, eyes heavy from lack of sleep.
 David: Y-you... you're here to collect debt, aren't you?
 * [Direct] Yes. You need to pay what you owe. -> visit_direct
@@ -70,11 +88,13 @@ David: Y-you... you're here to collect debt, aren't you?
 
 === visit_direct
 @set pressured
+@shake
 System: He flinches and grips the door frame.
 -> visit_story
 
 === visit_gentle
 @set kind
+@show david relieved
 System: His shoulders drop a little. He lets you into the hallway.
 -> visit_story
 

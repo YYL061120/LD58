@@ -1,18 +1,163 @@
-# File D - Jabari. Placeholder. Planned: old number belongs to a stranger; a new number and the South District address can be found.
+# File D - Jabari. Founder of a small clothing brand who moved fast and left no address.
+# Looks dead (a stranger has his number, no address), but he isn't: a report on him gets turned down.
+# The stranger is his cousin. A made-up reason on the phone, or a text, gets the new number.
+# On the new number a cooperative call settles the $15,000 over the phone, or gets his address for a visit.
+# He doesn't answer texts on the new number.
+
 @name Jabari
 @owed 15000
-@unlock B
+@unlock C
 @phone 72363480811
 @fact Age = 30s
 @fact Occupation = Entrepreneur (small clothing brand)
 @blur Reason for debt = Business expansion loan, $15,000
 @blur Address = No record (possibly relocated)
-@note Phone number may be outdated.
+@note Data incomplete. Phone number may be outdated.
 
+# The old number: a stranger answers
 === call
-@cost 0
-System: [Work in progress] Jabari's case hasn't been written yet. This call costs no time.
+@cost 60
+? newnum -> call_new
+? burned -> call_old_burned
+@show unknown
+Stranger: Hello?
+Me: Hello. I'm trying to reach Jabari.
+Stranger: You've got the wrong number. I don't know any Jabari.
+* [State company] I'm with the Debt Recovery Agency. This number is registered to Jabari, and his account is overdue. -> old_company
+* [Keep asking] Are you sure? He was using this number until recently. -> old_ask
+
+=== old_company
+@set burned
+Stranger: Debt? Then he's not here, and he's not coming. Don't call this number again.
+@call hungup
+System: He hangs up. For a man who doesn't know any Jabari, he hung up awfully fast.
+
+=== old_ask
+System: The man goes quiet for a few seconds.
+Stranger: ...Why are you looking for him?
+* [Tell the truth] He owes our company money. -> old_truth
+* [Make up a reason] I'm an old customer of his clothing line. I still owe him for an order. -> old_lie
+
+=== old_truth
+@set burned
+Stranger: Debt collectors. I knew it. Don't call this number again.
+@call hungup
+System: He hangs up instantly.
+
+=== old_lie
+System: He mutters something under his breath, reluctant.
+Stranger: He moved to the South District, I think. I'm his cousin, I'm not his secretary.
+Stranger: His new number is 09830611274. And I'll tell you this: he's a busy man. He never answers texts.
+@phone 09830611274
+@blur Address = South District (unverified)
+@set newnum
+
+=== call_old_burned
+@show unknown
+Stranger: You again? I told you, he's not here!
+@call hungup
+System: He hangs up before you can say a word. Maybe a text will get further.
+
+# The new number: Jabari himself
+=== call_new
+? coop -> call_new_known
+? denied -> call_new_retry
+System: You dial the new number. It rings for a long time before anyone picks up.
+Jabari: Who is this? How did you get my number?
+System: (He sounds wary.)
+* [Direct] Debt Recovery Agency. You owe us $15,000, and it's overdue. -> new_direct
+* [Cooperative] Hello. We're just confirming the status of your account. Maybe we can help resolve it smoothly. -> new_coop
+
+=== new_direct
+@set denied
+Jabari: I don't owe anything! That loan was already...
+System: He cuts himself off, panicked.
+@call hungup
+System: He hung up. The subject strongly denies the debt.
+
+=== call_new_retry
+System: This time he picks up on the first ring, and says nothing.
+Jabari: ...You again. I told you, I don't owe anything.
+* [Direct] Denying it won't make it go away. You owe $15,000. -> new_direct_again
+* [Cooperative] I'm not trying to make your life harder. Let's find a quiet way to settle this. -> new_coop
+
+=== new_direct_again
+Jabari: I'm done talking.
+@call hungup
+
+=== new_coop
+System: A long sigh on the other end of the line.
+Jabari: ...I know about that debt. I moved too quickly and didn't leave an address.
+@fact Reason for debt = Business expansion loan, $15,000
+Jabari: The shop is finally making money again. I was going to call you. Eventually.
+@set coop
+* [Settle now] Then let's close it today. One transfer, and you never hear from us again. -> new_settle
+* [Meet] I'd rather do this in person. Where are you now? -> new_address
+
+=== new_settle
+Jabari: ...Fine. Give me a minute.
+@sfx keyboard
+System: You hear a keyboard, then a long breath out.
+Jabari: Sent. Fifteen thousand. We're done, right?
+@collect 15000
+System: The full $15,000, without leaving your desk.
+
+=== new_address
+Jabari: South District. Third Avenue, number 9. Come by if you have to.
+@address South District, Third Avenue No. 9
+
+=== call_new_known
+Jabari: You have my address. I'm not going anywhere.
+* [Settle now] Let's just finish it over the phone. One transfer. -> new_settle
+* [Visit] Then I'll come by. -> end
 
 === sms
-@cost 0
-System: [Work in progress] Jabari's case hasn't been written yet. This text costs no time.
+@cost 60
+? newnum -> sms_new
+Me: Hello, this is an important message regarding Jabari. Please reply to confirm.
+System: (An hour later, a reply arrives.)
+Stranger: You're looking for Jabari? I know him. He's my cousin.
+Stranger: Don't text this number again. He's using a new one now: 09830611274.
+Stranger: And don't bother texting him either. He never reads them. Call.
+@phone 09830611274
+@set newnum
+
+=== sms_new
+? coop -> sms_new_known
+Me: Hello, Jabari. This is about your $15,000 business loan. Please get in touch.
+System: Delivered. No reply.
+System: He doesn't seem to answer texts. A call might work better.
+
+=== sms_new_known
+Me: Just confirming you're still at Third Avenue.
+System: Read. No reply.
+
+=== visit
+@cost 240
+@hide
+System: You head to Jabari's address, in the old part of the South District.
+System: The neighborhood is worn down. A rusted van sits outside a shabby apartment building.
+@sfx knock
+System: You knock on the door.
+@sfx door
+@show jabari
+System: Jabari opens it, a folded overdue notice in his hand. His expression is hard to read.
+Jabari: I knew you'd come eventually. I just... needed a bit more time.
+Jabari: This time, I'm not running.
+* [Threaten] Time's up. Pay now, or this gets a lot worse for you. -> visit_threat
+* [Show understanding] I can see you've been trying. Let's close this out properly. -> visit_kind
+
+=== visit_threat
+System: Jabari doesn't answer. He pulls an envelope of cash from his jacket, eyes lowered.
+-> visit_pay
+
+=== visit_kind
+@show jabari relieved
+System: His shoulders loosen.
+Jabari: Thank you... for leaving me a little dignity.
+System: He hands over the cash willingly.
+-> visit_pay
+
+=== visit_pay
+@collect 15000
+System: The envelope holds the full $15,000. Case settled.

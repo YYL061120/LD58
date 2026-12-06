@@ -71,6 +71,9 @@ namespace DebtJam
             }
         }
 
+        /// <summary>Development: re-checks which files are on the desk after the dev menu changed outcomes.</summary>
+        public void DevRefreshVisibility() => RefreshVisibility();
+
         public List<CaseRuntime> DrainUnlocks()
         {
             var list = new List<CaseRuntime>(newlyUnlocked);
@@ -98,6 +101,16 @@ namespace DebtJam
             OnCasesChanged?.Invoke();
         }
 
+        /// <summary>The player reported the file as a dead end and was right: it closes without money.</summary>
+        public void WriteOff(CaseRuntime rt)
+        {
+            if (rt == null || !rt.IsOpen) return;
+            rt.outcome = CaseOutcome.DeadEnd;
+            rt.writtenOff = true;
+            RefreshVisibility();
+            OnCasesChanged?.Invoke();
+        }
+
         public void CaseChanged(CaseRuntime rt) => OnCasesChanged?.Invoke();
 
         public string Interpolate(string text, CaseRuntime rt)
@@ -105,9 +118,10 @@ namespace DebtJam
             if (string.IsNullOrEmpty(text) || text.IndexOf('{') < 0) return text;
             var mm = MoneyManager.I;
             text = text.Replace("{total}", MoneyManager.Usd(mm ? mm.totalCollected : 0))
-                       .Replace("{target}", MoneyManager.Usd(mm ? mm.target : 0));
+                       .Replace("{target}", MoneyManager.Usd(mm ? mm.Target : 0));
             if (rt != null)
-                text = text.Replace("{name}", rt.displayName).Replace("{owed}", MoneyManager.Usd(rt.owed));
+                text = text.Replace("{name}", rt.displayName).Replace("{owed}", MoneyManager.Usd(rt.owed))
+                           .Replace("{cut}", MoneyManager.Usd(mm ? mm.CutFor(rt) : 0));
             return text;
         }
     }

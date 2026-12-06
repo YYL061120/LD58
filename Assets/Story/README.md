@@ -2,7 +2,7 @@
 
 Each debtor has one plain-text file in this folder (`A_David.txt`, `B_Dale.txt`, ...).
 The file holds the debtor's profile and every conversation the player can have with them.
-`Story.txt` holds the scenes that belong to no debtor: the Monday intro and the three endings.
+`Story.txt` holds the scenes that belong to no debtor: the Monday intro, the boss's answers to a dead-end report, and the three endings.
 
 A debtor asset (`Assets/Scripts/Gameplay/DebtorsRelatedThings/Debtors/*.asset`) only links an id (A-F),
 a portrait, an optional visit background and this file. Tools > Debtline > Set Up Gameplay Scene does that linking
@@ -25,6 +25,7 @@ Everything before the first `===` line is the profile. Only `@` lines go here.
 | `@blur Address = Rented apartment` | An unverified entry, shown grey with "(?)". Does not enable visits. |
 | `@fakefact Job = Banker` | An entry proven false, shown red. |
 | `@set flag` | Start with this flag already set. |
+| `@proof flag` | This file is a dead end, and `flag` is the proof. Once a conversation sets that flag, the player can report the file (see below). Several flags: any one of them counts. |
 | `@note text` | A note shown at the bottom of the profile. |
 
 ## Conversations
@@ -73,9 +74,76 @@ When a node runs out of lines the conversation ends.
 
 Profile changes, payments and dead ends tell the player with a short notice line, so you don't need to write one.
 
+## Staging: what is on screen
+
+These commands change only the picture and sound. They work in every node, including `Story.txt`,
+and Tools > Debtline > Check Story Files reports a key it doesn't know.
+
+| Command | Meaning |
+|---|---|
+| `@bg warehouse` | Switch the background. Keys: `dorm`, `house`, `warehouse`, `apartment`, `willow`, `willow_inside`, `store`, `exchange`, `office`, `screen`, `desk`, `black`. |
+| `@show dale` / `@show dale angry` | Show a character. In a visit this is the standing figure over the scene; in a call it is the portrait in the phone frame. The second word picks a pose (`angry`, `relieved`, `shocked`, `smile`...) and falls back to the plain figure if that pose has no art. Keys: `david`, `dale`, `karl`, `jabari`, `declan`, `josiah`, `owner`, `neighbor`, `boss`, `unknown`, `none`. |
+| `@hide` | Take the character away (they leave, the door shuts...). |
+| `@call dialing` | Phone status in a call: `dialing`, `connected`, `hungup`, `noanswer`. A call starts dialing and switches to connected by itself at the first line someone else says. |
+| `@sfx door` | Play a sound: `ring`, `pickup`, `hangup`, `unreachable`, `sms`, `door`, `knock`, `whoosh`, `snap`, `keyboard`, `success`, `fail`, `cash`, `stamp`, `tick`, `pop`, `click`, `coin`, `unlock`, `paper`, `error`, `select`. |
+| `@shake` | Shake the screen once (slammed table, shouting). |
+| `@wait 0.6` | Pause for that many seconds before the next line. |
+
+Without staging lines a visit shows the debtor's own location and standing figure, and a call shows the debtor's portrait,
+so most files only need staging for the moments that change something:
+
+```
+=== visit
+@cost 240
+@sfx knock
+System: You knock. Footsteps.
+@show dale angry
+Dale: You again.
+```
+
+## Animated words
+
+Wrap words in a line to make them move. They work in calls, visits, texts and narration, and can sit inside a longer line.
+
+| Tag | Looks like | Use it for |
+|---|---|---|
+| `<shake>..</shake>` | the letters jitter | fear, anger, panic |
+| `<wave>..</wave>` | a slow wave | sing-song, dizzy, sarcastic |
+| `<pop>..</pop>` | gold, each letter lands big and settles | names, money, key facts |
+| `<big>..</big>` | larger, lands hard and trembles | shouting |
+
+The typewriter slows down on `shake` and `big` words. Keep them rare: one or two per line, a few per scene.
+
+```
+Boss: <big>{target}</big>. By Friday, six o'clock.
+Boss: Hit that number and there's a <pop>bonus</pop> in it for you.
+```
+
 ## Placeholders in text
 
-`{name}` the debtor's name, `{owed}` what they owe, `{total}` the week's total so far, `{target}` the week's target.
+`{name}` the debtor's name, `{owed}` what they owe, `{total}` the week's total so far, `{target}` the week's target,
+`{cut}` how much a dead-end report on this file takes off the target (half of what they owe).
+
+## Dead ends and reports
+
+The player can press REPORT DEAD END on any open file they have contacted at least once.
+
+- Right: the file has `@proof` and one of its proof flags is set. The boss calls (`writeoff_ok_<id>` in `Story.txt`
+  if there is one, else `writeoff_ok`), half of the debt comes off the week's target, and the file closes as WRITTEN OFF.
+- Wrong: the file is not a dead end, or the proof hasn't been found yet. The boss turns it down (`writeoff_no`)
+  and it costs an hour. Both cases look the same, so a report never gives the answer away.
+
+A file that reaches `@deadend` by itself (a wasted visit, a cut line) closes with nothing off the target.
+Give the player a fair way to tell a dead file from one that only looks dead:
+
+```
+@proof gone
+=== sms
+Woman: He closed the shop and flew home in March. One-way ticket.
+@set gone
+```
+
+Tools > Debtline > Check Story Files checks that every proof flag is set by some conversation.
 
 ## Repeating an action
 

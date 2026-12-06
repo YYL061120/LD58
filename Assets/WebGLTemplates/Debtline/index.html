@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no">
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <style>
+      html, body { margin: 0; height: 100%; background: #0b0d12; overflow: hidden; }
+      body { display: flex; align-items: center; justify-content: center; font-family: "Courier New", monospace; }
+      /* the stage keeps the game's 4:3 shape and fills as much of the window as it can */
+      #stage { position: relative; width: min(100vw, calc(100vh * 4 / 3)); aspect-ratio: 4 / 3; background: #000; }
+      #unity-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+      #loader { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+                background: #0b0d12 url("TemplateData/cover.png") center / cover no-repeat; image-rendering: pixelated;
+                transition: opacity .6s ease; }
+      #loader::before { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(5,6,10,.85)); }
+      #loader.done { opacity: 0; pointer-events: none; }
+      .box { position: relative; width: 62%; margin-bottom: 7%; }
+      .label { display: flex; justify-content: space-between; color: #f2e93c; font-size: clamp(12px, 2.1vmin, 22px);
+               letter-spacing: .12em; text-shadow: 2px 2px 0 #000; margin-bottom: .5em; }
+      .label .dots::after { content: ""; animation: dots 1.2s steps(4) infinite; }
+      @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+      .bar { height: clamp(14px, 2.6vmin, 26px); background: #1d2732; border: 4px solid #e8e8e8; box-shadow: 6px 6px 0 rgba(0,0,0,.5); }
+      .fill { height: 100%; width: 0; background: repeating-linear-gradient(90deg, #f2e93c 0 14px, #d9cf22 14px 18px); transition: width .25s ease-out; }
+      .tip { color: #cfd6de; font-size: clamp(11px, 1.7vmin, 18px); margin-top: .9em; text-align: center; text-shadow: 1px 1px 0 #000; min-height: 1.3em; }
+      #warning { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); width: 80%; z-index: 5; }
+      #warning div { padding: 10px; margin-bottom: 6px; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="unity-canvas" width="{{{ WIDTH }}}" height="{{{ HEIGHT }}}" tabindex="-1"></canvas>
+      <div id="loader">
+        <div class="box">
+          <div class="label"><span>LOADING<span class="dots"></span></span><span id="pct">0%</span></div>
+          <div class="bar"><div class="fill" id="fill"></div></div>
+          <div class="tip" id="tip"></div>
+        </div>
+      </div>
+      <div id="warning"></div>
+    </div>
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
+      var tips = [
+        "A call or a text costs an hour. A visit costs half a day.",
+        "Not every number on file is real.",
+        "Check the profile window after every call: things change.",
+        "Rent's due in less than a week.",
+        "Hold Ctrl to fast-forward a conversation."
+      ];
+      var tip = document.querySelector("#tip"), t = Math.floor(Math.random() * tips.length);
+      function nextTip() { tip.textContent = tips[t++ % tips.length]; }
+      nextTip();
+      var tipTimer = setInterval(nextTip, 3500);
+
+      function unityShowBanner(msg, type) {
+        var w = document.querySelector("#warning");
+        var div = document.createElement("div");
+        div.innerHTML = msg;
+        div.style.background = type == "error" ? "#c0392b" : "#f2e93c";
+        div.style.color = type == "error" ? "#fff" : "#111";
+        w.appendChild(div);
+        if (type != "error") setTimeout(function () { w.removeChild(div); }, 5000);
+      }
+
+      var buildUrl = "Build";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+        workerUrl: buildUrl + "/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        showBanner: unityShowBanner,
+      };
+
+      var fill = document.querySelector("#fill"), pct = document.querySelector("#pct");
+      var script = document.createElement("script");
+      script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          var p = Math.round(100 * progress);
+          fill.style.width = p + "%";
+          pct.textContent = p + "%";
+        }).then(function (unityInstance) {
+          fill.style.width = "100%";
+          pct.textContent = "100%";
+          clearInterval(tipTimer);
+          setTimeout(function () { document.querySelector("#loader").classList.add("done"); canvas.focus(); }, 250);
+        }).catch(function (message) {
+          unityShowBanner(message, "error");
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>

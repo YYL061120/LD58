@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace DebtJam
 {
@@ -8,6 +8,7 @@ namespace DebtJam
         public string value;
         public string oldValue;      // shown struck through after a correction
         public FactState state;
+        public bool fresh;           // changed during play and not yet seen in the profile window
     }
 
     /// <summary>Live state of one debtor's case. Built from the header of the debtor's story file.</summary>
@@ -21,13 +22,17 @@ namespace DebtJam
         public int owed;
         public string note;
         public readonly List<string> unlockAfter = new();
+        /// <summary>Flags that prove this file is a dead end (header @proof). Empty: the money can be collected.</summary>
+        public readonly List<string> proof = new();
 
         public string phone;
         public string address;
+        public string scene;          // visit location key from a header @bg line (Resources/Gen/Scenes)
 
         public bool visible;
         public CaseOutcome outcome = CaseOutcome.Pending;
         public int collected;
+        public bool writtenOff;       // closed as a dead end because the player reported it in time
 
         public readonly List<Fact> facts = new();
         public readonly HashSet<string> flags = new();
@@ -36,6 +41,9 @@ namespace DebtJam
         public bool HasPhone => !string.IsNullOrWhiteSpace(phone);
         public bool HasAddress => !string.IsNullOrWhiteSpace(address);
         public bool IsOpen => outcome == CaseOutcome.Pending;
+        public bool IsDeadFile => proof.Count > 0;
+        public bool HasProof => proof.Exists(f => flags.Contains(f));
+        public bool Contacted => history.Count > 0;
 
         public CaseRuntime(DebtorProfileSO so, DialogueScript script, string fallbackId = "?")
         {
@@ -57,8 +65,8 @@ namespace DebtJam
                     foreach (var part in a.Split(new[] { ' ', ',' }, System.StringSplitOptions.RemoveEmptyEntries))
                         unlockAfter.Add(part.Trim());
                     break;
-                case "phone": phone = a; SetFact("Phone", a, FactState.KnownTrue); break;
-                case "address": address = a; SetFact("Address", a, FactState.KnownTrue); break;
+                case "phone": phone = a; SetFact("Phone", a, FactState.KnownTrue, initial: true); break;
+                case "address": address = a; SetFact("Address", a, FactState.KnownTrue, initial: true); break;
                 case "fact":
                 case "blur":
                 case "fakefact":
@@ -66,6 +74,11 @@ namespace DebtJam
                         SetFact(k, v, st.cmd == "fact" ? FactState.KnownTrue : st.cmd == "blur" ? FactState.Unknown : FactState.Fake, initial: true);
                     break;
                 case "set": flags.Add(a); break;
+                case "proof":
+                    foreach (var part in a.Split(new[] { ' ', ',' }, System.StringSplitOptions.RemoveEmptyEntries))
+                        proof.Add(part.Trim());
+                    break;
+                case "bg": scene = a.Trim().ToLowerInvariant(); break;
             }
         }
 
@@ -81,13 +94,14 @@ namespace DebtJam
             var f = GetFact(key);
             if (f == null)
             {
-                facts.Add(new Fact { key = key, value = value, state = state });
+                facts.Add(new Fact { key = key, value = value, state = state, fresh = !initial });
                 return true;
             }
             if (f.value == value && f.state == state) return false;
             if (!initial && !string.IsNullOrEmpty(f.value) && f.value != value) f.oldValue = f.value;
             f.value = value;
             f.state = state;
+            f.fresh = !initial;
             return true;
         }
     }

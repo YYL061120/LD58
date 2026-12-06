@@ -131,9 +131,59 @@ namespace DebtJam.UI
             var fx = rt.gameObject.AddComponent<ButtonFeedback>();
             fx.label = t;
             fx.labelColor = t.color;
+            if (!paper) rt.gameObject.AddComponent<Springy>();
+            Juice.Center(rt);   // scale feedback grows from the middle
             if (onClick != null) b.onClick.AddListener(() => onClick());
             return b;
         }
+
+        /// <summary>
+        /// Swaps a flat button for the pixel button sprites (btn_normal / btn_hover / btn_pressed / btn_disabled)
+        /// when they exist. Keeps the flat look otherwise.
+        /// </summary>
+        public static Button Skin(Button b, string prefix = "btn")
+        {
+            var normal = GameArt.UI(prefix + "_normal");
+            if (!b || !normal) return b;
+            var img = (Image)b.targetGraphic;
+            img.sprite = normal;
+            img.type = normal.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            img.color = Color.white;
+            // the colour-tint transition already started fading the renderer dark on enable; CrossFadeColor stops that
+            // tween and sets white at once (a plain SetColor gets overwritten by the running fade on the next frame)
+            img.CrossFadeColor(Color.white, 0f, true, true);
+            img.canvasRenderer.SetColor(Color.white);
+            var outline = b.GetComponent<Outline>();
+            if (outline) UnityEngine.Object.Destroy(outline);
+            b.transition = Selectable.Transition.SpriteSwap;
+            b.spriteState = new SpriteState
+            {
+                highlightedSprite = GameArt.UI(prefix + "_hover") ?? normal,
+                pressedSprite = GameArt.UI(prefix + "_pressed") ?? normal,
+                selectedSprite = normal,
+                disabledSprite = GameArt.UI(prefix + "_disabled") ?? normal
+            };
+            var fx = b.GetComponent<ButtonFeedback>();
+            if (fx && fx.label) { fx.labelColor = SkinLabel; fx.label.color = b.interactable ? SkinLabel : new Color(SkinLabel.r, SkinLabel.g, SkinLabel.b, 0.4f); }
+            return b;
+        }
+
+        /// <summary>Puts a small icon (icon_call, icon_sms, icon_visit...) at the left of a button and moves the label over.</summary>
+        public static Button Icon(Button b, string key, float size = 46)
+        {
+            var s = GameArt.UI(key);
+            if (!b || !s) return b;
+            var rt = (RectTransform)b.transform;
+            var sz = rt.sizeDelta;
+            var img = Img(rt, "Icon", s, 18, (sz.y - size) / 2, size, size);
+            img.preserveAspect = true;
+            var label = b.Label();
+            if (label) Place(label.rectTransform, size + 28, 0, sz.x - size - 44, sz.y);
+            return b;
+        }
+
+        /// <summary>Label colour on the pixel button sprites.</summary>
+        public static Color SkinLabel = new(0.13f, 0.12f, 0.2f);
 
         public static TextMeshProUGUI Label(this Button b) => b.GetComponent<ButtonFeedback>().label;
 
@@ -155,6 +205,37 @@ namespace DebtJam.UI
             return hs;
         }
 
+        /// <summary>
+        /// A full-frame rect with its pivot on (cx, cy) in stage pixels: a full-frame overlay put inside it scales and
+        /// swings around the middle of the thing it draws.
+        /// </summary>
+        public static RectTransform Pivot(Transform parent, string name, float cx, float cy)
+        {
+            var rt = Rect(parent, name, 0, 0, GameUIRoot.W, GameUIRoot.H);
+            rt.pivot = new Vector2(cx / GameUIRoot.W, 1 - cy / GameUIRoot.H);
+            rt.anchoredPosition = new Vector2(cx, -cy);
+            rt.gameObject.AddComponent<KeepPivot>();
+            return rt;
+        }
+
+        /// <summary>
+        /// A hotspot whose full-frame hover art springs up around (cx, cy) like the title's START button:
+        /// grows with a bounce under the pointer, squashes on press, shrinks and fades when the pointer leaves.
+        /// Returns the hotspot; its hover root also holds anything added later with AddToHover.
+        /// </summary>
+        public static Hotspot PopHotspot(Transform parent, string name, float x, float y, float w, float h,
+                                         Sprite art, float cx, float cy, Action onClick, float scale = 1.05f)
+        {
+            var root = Fill(parent, name + "Hover");
+            root.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
+            var pop = Pivot(root, "Pop", cx, cy);
+            FullImg(pop, "Art", art, art ? Color.white : new Color(1, 1, 1, 0));
+            var hs = Hotspot(parent, "Hot_" + name, x, y, w, h, root.gameObject, onClick);
+            hs.pop = pop;
+            hs.popScale = scale;
+            return hs;
+        }
+
         public static void Clear(Transform t)
         {
             for (int i = t.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(t.GetChild(i).gameObject);
@@ -171,29 +252,94 @@ namespace DebtJam.UI
         public void OnPointerClick(PointerEventData e) { if (button && button.interactable) UIKit.OnClickSound?.Invoke(); }
     }
 
-    public class Hotspot : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
+    public class Hotspot : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler, IPointerDownHandler, IPointerUpHandler
     {
         public GameObject hover;
         public Action onClick;
         public bool interactable = true;
 
+        // optional springy hover (see UIKit.PopHotspot)
+        public RectTransform pop;              // scaled around its pivot while hovered
+        public float popScale = 1.05f;
+        public float popSwing;                 // degrees of swing when the pointer arrives (keys on a hook)
+        public Transform[] followers;          // always-visible things that grow along with pop (the monitor's sticky note)
+        public GameObject select;              // shown while hovered: the blue box behind a desktop icon
+        public bool keepSelect;                // keep the box after the pointer leaves (that app is open)
+        public bool Over { get; private set; }
+
         public void OnPointerEnter(PointerEventData e)
         {
             if (!interactable) return;
+            Over = true;
             if (hover) hover.SetActive(true);
+            if (select && !select.activeSelf) { select.SetActive(true); Juice.PopIn(select.transform, 0.9f, 0.2f); }
+            if (pop)
+            {
+                var g = hover ? hover.GetComponent<CanvasGroup>() : null;
+                if (g) { Juice.Kill(g); g.alpha = 1; }
+                pop.localScale = Vector3.one * 0.97f;
+                Juice.Scale(pop, popScale, 0.3f, Ease.OutBack);
+                if (popSwing != 0)
+                {
+                    pop.localEulerAngles = new Vector3(0, 0, popSwing);
+                    Juice.Rotate(pop, 0, 0.8f, Ease.OutElastic);
+                }
+            }
+            Follow(popScale, 0.3f, Ease.OutBack);
             UIKit.OnHoverSound?.Invoke();
         }
 
-        public void OnPointerExit(PointerEventData e) { if (hover) hover.SetActive(false); }
+        public void OnPointerExit(PointerEventData e)
+        {
+            Over = false;
+            if (select) select.SetActive(keepSelect);
+            Follow(1f, 0.18f, Ease.OutCubic);
+            var g = pop && hover ? hover.GetComponent<CanvasGroup>() : null;
+            if (!g || !isActiveAndEnabled) { HideNow(); return; }
+            Juice.Scale(pop, 1f, 0.18f, Ease.OutCubic);
+            Juice.Fade(g, 0, 0.18f, 0, () => { if (!Over) HideNow(); });
+        }
+
+        public void OnPointerDown(PointerEventData e)
+        {
+            if (!interactable || !Over || !pop || e.button != PointerEventData.InputButton.Left) return;
+            Juice.Scale(pop, popScale * 0.95f, 0.06f, Ease.OutQuad);
+        }
+
+        public void OnPointerUp(PointerEventData e)
+        {
+            if (!pop || !Over) return;
+            Juice.Scale(pop, popScale, 0.22f, Ease.OutBack);
+        }
 
         public void OnPointerClick(PointerEventData e)
         {
             if (!interactable || e.button != PointerEventData.InputButton.Left) return;
-            if (hover) hover.SetActive(false);
+            Over = false;
+            HideNow();
+            Follow(1f, 0.12f, Ease.OutCubic);
             UIKit.OnClickSound?.Invoke();
             onClick?.Invoke();
         }
 
-        void OnDisable() { if (hover) hover.SetActive(false); }
+        void Follow(float to, float duration, Func<float, float> ease)
+        {
+            if (followers == null) return;
+            foreach (var f in followers) if (f) Juice.Scale(f, to, duration, ease);
+        }
+
+        void HideNow()
+        {
+            if (hover) hover.SetActive(false);
+            if (select) select.SetActive(keepSelect);
+            if (pop) { Juice.Kill(pop); pop.localScale = Vector3.one; pop.localEulerAngles = Vector3.zero; }
+        }
+
+        void OnDisable()
+        {
+            Over = false;
+            HideNow();
+            if (followers != null) foreach (var f in followers) if (f) { Juice.Kill(f); f.localScale = Vector3.one; }
+        }
     }
 }

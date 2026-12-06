@@ -35,7 +35,9 @@ namespace DebtJam.EditorTools
             ("F", "F_Josiah", "Josiah noframe"),
         };
 
-        static readonly string[] ArtFolders = { "Assets/Art/工位相关图片", "Assets/Art/人物照片", "Assets/Art/场景照片", "Assets/Art/title三个" };
+        static readonly string[] ArtFolders = { "Assets/Art/工位相关图片", "Assets/Art/人物照片", "Assets/Art/场景照片", "Assets/Art/title三个", "Assets/Resources/Gen" };
+        const string GenUI = "Assets/Resources/Gen/UI/";
+        const string SlicesFile = "Assets/Art/Generated/ui_slices.txt";
         static readonly string[] ArtFiles = { "Assets/Art/house.png" };
 
         [MenuItem("Tools/Debtline/Set Up Gameplay Scene")]
@@ -134,9 +136,28 @@ namespace DebtJam.EditorTools
         }
 
         // ---------------- art import settings ----------------
+        /// <summary>9-slice borders for the generated UI kit, from ArtDrafts/ui/slices.json (copied by import_to_unity.py).</summary>
+        static Dictionary<string, Vector4> ReadSlices()
+        {
+            var map = new Dictionary<string, Vector4>();
+            if (!File.Exists(SlicesFile)) return map;
+            foreach (var raw in File.ReadAllLines(SlicesFile))
+            {
+                var line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("#")) continue;
+                var p = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                if (p.Length < 5) continue;
+                // file order: left bottom right top; Unity spriteBorder is (left, bottom, right, top) too
+                map[p[0]] = new Vector4(float.Parse(p[1]), float.Parse(p[2]), float.Parse(p[3]), float.Parse(p[4]));
+            }
+            return map;
+        }
+
         static void FixImporters()
         {
-            var paths = AssetDatabase.FindAssets("t:Texture2D", ArtFolders).Select(AssetDatabase.GUIDToAssetPath).Concat(ArtFiles).Distinct();
+            var slices = ReadSlices();
+            var folders = ArtFolders.Where(AssetDatabase.IsValidFolder).ToArray();
+            var paths = AssetDatabase.FindAssets("t:Texture2D", folders).Select(AssetDatabase.GUIDToAssetPath).Concat(ArtFiles).Distinct();
             AssetDatabase.StartAssetEditing();
             try
             {
@@ -144,7 +165,10 @@ namespace DebtJam.EditorTools
                 {
                     if (!(AssetImporter.GetAtPath(p) is TextureImporter ti)) continue;
                     ti.GetSourceTextureWidthAndHeight(out int w, out int h);
-                    bool small = Mathf.Max(w, h) <= 800;
+                    string file = Path.GetFileNameWithoutExtension(p);
+                    bool soft = file == "vignette";
+                    bool small = Mathf.Max(w, h) <= 800 && !soft;
+                    bool tiles = (p.Contains("/Gen/Drive/") && !p.Contains("/orig/")) || file == "scanlines";
                     bool changed = false;
                     void Set<TV>(TV now, TV want, Action<TV> apply) { if (!EqualityComparer<TV>.Default.Equals(now, want)) { apply(want); changed = true; } }
                     Set(ti.textureType, TextureImporterType.Sprite, v => ti.textureType = v);
@@ -154,7 +178,20 @@ namespace DebtJam.EditorTools
                     Set(ti.textureCompression, TextureImporterCompression.Uncompressed, v => ti.textureCompression = v);
                     Set(ti.filterMode, small ? FilterMode.Point : FilterMode.Bilinear, v => ti.filterMode = v);
                     Set(ti.maxTextureSize, 2048, v => ti.maxTextureSize = v);
-                    Set(ti.wrapMode, TextureWrapMode.Clamp, v => ti.wrapMode = v);
+                    Set(ti.wrapMode, tiles ? TextureWrapMode.Repeat : TextureWrapMode.Clamp, v => ti.wrapMode = v);
+                    if (p.StartsWith(GenUI))
+                    {
+                        var border = slices.TryGetValue(file, out var b) ? b : Vector4.zero;
+                        Set(ti.spriteBorder, border, v => ti.spriteBorder = v);
+                        var tset = new TextureImporterSettings();
+                        ti.ReadTextureSettings(tset);
+                        if (tset.spriteMeshType != SpriteMeshType.FullRect)
+                        {
+                            tset.spriteMeshType = SpriteMeshType.FullRect;   // needed for sliced and tiled images
+                            ti.SetTextureSettings(tset);
+                            changed = true;
+                        }
+                    }
                     var webgl = ti.GetPlatformTextureSettings("WebGL");
                     if (webgl.overridden) { webgl.overridden = false; ti.SetPlatformTextureSettings(webgl); changed = true; }
                     if (changed) { ti.SaveAndReimport(); Debug.Log("[Setup] reimported " + p); }
@@ -236,6 +273,12 @@ namespace DebtJam.EditorTools
             s.bgm = Need<AudioClip>(Snd + "BGM/breez hill 实际上.mp3");
             s.endBad = Need<AudioClip>(Snd + "BGM/Bad_end.mp3");
             s.endNormal = Need<AudioClip>(Snd + "BGM/median+end.mp3");
+            s.door = Need<AudioClip>(Snd + "atmosphere/dorm-door-opening-6038.mp3");
+            s.whoosh = Need<AudioClip>(Snd + "UI/simple-whoosh-382724.mp3");
+            s.snap = Need<AudioClip>(Snd + "UI/sound-effects-finger-snap-with-reverb-113861.mp3");
+            s.keyboard = Need<AudioClip>(Snd + "UI/keyboard.mp3");
+            s.ambFactory = Need<AudioClip>(Snd + "atmosphere/automotive-factory-general-atmosphere-2-23970.mp3");
+            s.ambApartment = Need<AudioClip>(Snd + "atmosphere/apartment-amb-76895.mp3");
         }
 
         // ---------------- WebGL build ----------------
@@ -252,8 +295,11 @@ namespace DebtJam.EditorTools
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.runInBackground = true;
+            PlayerSettings.productName = "Debtline";   // the browser tab title and the loader's product name
             PlayerSettings.defaultWebScreenWidth = 960;
             PlayerSettings.defaultWebScreenHeight = 720;
+            // our own page: the cover art and a yellow bar while loading, then a 4:3 stage that fills the window
+            if (System.IO.File.Exists("Assets/WebGLTemplates/Debtline/index.html")) PlayerSettings.WebGL.template = "PROJECT:Debtline";
             var opts = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },

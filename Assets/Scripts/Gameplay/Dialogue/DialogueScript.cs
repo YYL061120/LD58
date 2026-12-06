@@ -31,12 +31,38 @@ namespace DebtJam
         public const string End = "end";
         public static readonly string[] KnownCommands =
         {
-            "name", "owed", "unlock", "note", "cost",
+            "name", "owed", "unlock", "note", "proof", "cost",
             "collect", "deadend", "fact", "blur", "fakefact",
             "phone", "address", "nophone", "noaddress",
-            "set", "unset", "end"
+            "set", "unset", "end",
+            "bg", "show", "hide", "call", "sfx", "shake", "wait"
         };
-        static readonly string[] HeaderOnly = { "name", "owed", "unlock", "note" };
+        /// <summary>Commands that only change what is on screen (handled by the view, not the case).</summary>
+        public static readonly string[] StageCommands = { "bg", "show", "hide", "call", "sfx", "shake", "wait" };
+
+        // Keys the staging commands accept. StoryCheck reports anything else.
+        public static readonly string[] BgKeys = { "dorm", "house", "warehouse", "apartment", "willow", "willow_inside", "store", "exchange", "office", "screen", "desk", "black" };
+        public static readonly string[] ShowKeys = { "david", "dale", "karl", "jabari", "declan", "josiah", "owner", "neighbor", "boss", "unknown", "none" };
+        public static readonly string[] CallStates = { "dialing", "connected", "hungup", "noanswer" };
+        public static readonly string[] SfxKeys = { "ring", "pickup", "hangup", "unreachable", "sms", "door", "knock", "whoosh", "snap", "keyboard", "success", "fail", "cash", "stamp", "tick", "pop", "click", "coin", "unlock", "paper", "error", "select" };
+
+        /// <summary>Checks the argument of a staging command; returns an error message or null.</summary>
+        public static string CheckStage(string cmd, string arg)
+        {
+            string a = (arg ?? "").Trim().ToLowerInvariant();
+            string first = a.Split(' ')[0];
+            switch (cmd)
+            {
+                case "bg": return System.Array.IndexOf(BgKeys, first) < 0 ? $"@bg: unknown background '{a}' (use: {string.Join(", ", BgKeys)})" : null;
+                case "show": return System.Array.IndexOf(ShowKeys, first) < 0 ? $"@show: unknown character '{first}' (use: {string.Join(", ", ShowKeys)})" : null;
+                case "call": return System.Array.IndexOf(CallStates, first) < 0 ? $"@call: unknown state '{a}' (use: {string.Join(", ", CallStates)})" : null;
+                case "sfx": return System.Array.IndexOf(SfxKeys, first) < 0 ? $"@sfx: unknown sound '{a}' (use: {string.Join(", ", SfxKeys)})" : null;
+                case "wait": return a.Length > 0 && !float.TryParse(a, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _) ? "@wait takes seconds, e.g. @wait 0.5" : null;
+                case "hide": case "shake": return null;
+            }
+            return null;
+        }
+        static readonly string[] HeaderOnly = { "name", "owed", "unlock", "note", "proof" };
 
         public string sourceName;
         public readonly List<Stmt> header = new();
@@ -106,6 +132,8 @@ namespace DebtJam
                     if (System.Array.IndexOf(KnownCommands, st.cmd) < 0) { s.Err(ln, $"unknown command @{st.cmd}"); continue; }
                     if (current != null && System.Array.IndexOf(HeaderOnly, st.cmd) >= 0)
                     { s.Err(ln, $"@{st.cmd} only works in the header (before the first ===)"); continue; }
+                    string stageErr = CheckStage(st.cmd, st.text);
+                    if (stageErr != null) { s.Err(ln, stageErr); continue; }
                 }
                 else if ((m = SpeakerRx.Match(raw)).Success)
                 {

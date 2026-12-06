@@ -1,21 +1,135 @@
-# File F - Josiah. Placeholder. Planned: the store is empty; calls or texts reveal Khalid Exchange in the East District.
+# File F - Josiah. Calls himself a store owner; really moves his money through a black-market exchange.
+# Looks dead (the store on file closed months ago), but he isn't: a report on him gets turned down.
+# The first call lets slip "the exchange": confront him and he names Khalid Exchange. A text gets it too.
+# A transfer never works (frozen account). At the exchange, a calm talk gets the full $30,000; a threat gets $20,000.
+
 @name Josiah
 @owed 30000
 @unlock B
 @phone 99869197347
-@address Store (front address)
+@address Josiah's Store
 @fact Age = 40s
 @blur Occupation = Store owner
 @blur Reason for debt = Goods dispute, $30,000
+@note File looks complete. Phone, text or visit.
 
 === call
-@cost 0
-System: [Work in progress] Josiah's case hasn't been written yet. This call costs no time.
+@cost 120
+? exchange -> call_known
+? heard -> call_second
+@set heard
+System: A deep male voice answers. Calm, with a thick accent.
+Josiah: Ah, your company again? I already settled that debt. I'm not in town right now.
+Me: Can you provide a receipt, or a transaction record?
+System: He pauses for a few seconds.
+Josiah: My men... they'll leave the money at the <pop>exchange</pop>. You don't need to worry.
+@blur Occupation = Store owner? (mentioned "the exchange")
+* [Confront] What exchange? There's no exchange anywhere in your file. -> call_confront
+* [Let it go] Alright. We'll wait for it. -> call_letgo
+
+=== call_letgo
+Josiah: Good. Patience is a virtue.
+System: "The exchange." It isn't anywhere in his file. Worth asking about next time.
+
+=== call_second
+System: You redial. This time his tone is sharper, wary.
+Josiah: What, your people already arrived?
+* [Play along] Yes. We're coordinating with the exchange now. -> call_play
+* [Confront] You mentioned an exchange. Is that where you really are? -> call_confront
+
+=== call_play
+System: He chuckles, but he doesn't sound convinced.
+-> call_reveal
+
+=== call_confront
+System: He breathes out slowly.
+-> call_reveal
+
+=== call_reveal
+Josiah: Alright. I don't want more trouble. I'm at Khalid Exchange, East District. You know the place.
+@address East District, Khalid Exchange
+@set exchange
+
+=== call_known
+Josiah: You again. I told you where to find me.
+* {!online_failed} [Online] Can't you just transfer it? I'll process it through our portal right now. -> online
+* [Check in] Just making sure you're still there. -> call_checkin
+
+=== call_checkin
+Josiah: I'm not going anywhere. Come and get it.
 
 === sms
-@cost 0
-System: [Work in progress] Josiah's case hasn't been written yet. This text costs no time.
+@cost 60
+? exchange -> sms_known
+Me: Hello, please confirm the settlement status of your $30,000 debt.
+Josiah: I've already sent the money. Stop bothering me.
+Me: Please tell us which channel you used for the payment, so we can verify it.
+Josiah: At the old place - Khalid Exchange. You'll get it soon.
+System: Khalid Exchange. The records put it in the East District.
+@address East District, Khalid Exchange
+@set exchange
+
+=== sms_known
+Me: About the $30,000. We still haven't received anything.
+Josiah: I told you where it is. Go and get it.
+* {!online_failed} [Online] Just send it as a transfer. I'll process it on our end. -> online
+* [Leave it] Understood. -> end
+
+# A remote transfer never works: the money only exists at the exchange.
+=== online
+Josiah: Fine. Send your request. My men will take care of it.
+System: You open the payment portal and request a remote transfer.
+@sfx keyboard
+System: Processing transaction...
+@wait 0.8
+@sfx fail
+System: Failed. Account frozen.
+System: The payer used an illegal payment channel. Transaction void.
+@fact Payment channel = Illegal (account frozen)
+@set online_failed
+System: The money is at Khalid Exchange. You'll have to go in person.
 
 === visit
-@cost 0
-System: [Work in progress] Josiah's case hasn't been written yet. This visit costs no time.
+@cost 240
+? exchange -> visit_exchange
+@hide
+System: You drive to the store on file.
+System: The place is dead. The metal shutter is half down, and the shelves are covered in dust and torn cardboard boxes.
+@show neighbor
+System: A neighbor leaning in the next doorway shakes their head.
+Neighbor: That shop's been closed for months. The owner disappeared a long time ago.
+Neighbor: Funny thing is, his car's still around. I see it in the East District now and then.
+@fakefact Address = Josiah's Store (closed for months)
+@noaddress
+System: Nobody here. But his phone number is still on file.
+
+=== visit_exchange
+@bg exchange
+@hide
+System: You drive to the East District, into the black-market quarter.
+System: Dim lights. A thick smell of spices and engine oil.
+@show josiah
+System: Behind a counter sits Josiah, calm, almost as if he's been expecting you.
+Josiah: You're quick. I was about to call you myself.
+* [Negotiate calmly] We just want the money. No trouble. -> ex_calm
+* [Threaten] The company wants results, not excuses. -> ex_threat
+
+=== ex_calm
+System: He studies you for a moment, then nods.
+System: Josiah sighs and takes a thick stack of cash from under the counter.
+@sfx cash
+Josiah: I don't owe anyone. I was just being used. Take it.
+@fact Occupation = Black market trader (claims store owner)
+@collect 30000
+System: The full $30,000, counted out on the counter.
+
+=== ex_threat
+@shake
+System: His eyes narrow. Two men by the door stop talking.
+Josiah: Results? Here are your results.
+System: He counts out cash, slowly, and stops well short of the full amount.
+@sfx cash
+Josiah: Twenty thousand. Threats cost extra. Tell your boss the rest is a <wave>lesson</wave>.
+@fact Occupation = Black market trader (claims store owner)
+@collect 20000
+System: $20,000. The other $10,000 stays on his side of the counter.

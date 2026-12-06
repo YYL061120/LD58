@@ -18,13 +18,13 @@ namespace DebtJam
             if (c == null || !c.IsOpen || busy || MessengerBusy || ui.Overlay.Busy) return;
             if (!c.Contacted)
             {
-                ui.Overlay.Toast($"Talk to {c.displayName} first. The boss will want a reason.", ToastKind.Error);
+                ui.Overlay.Toast(Loc.F("Talk to {0} first. The boss will want a reason.", c.displayName), ToastKind.Error);
                 return;
             }
             ui.Overlay.Confirm(
-                $"Report {c.displayName} as a dead end?\n<size=28><color=#9a9aa8>Right: {MoneyManager.Usd(Money.CutFor(c))} comes off your target.\n" +
-                "Wrong, or no proof yet: the boss says no, and it costs an hour.</color></size>",
-                "Report", "Not yet", () => { if (!busy) StartCoroutine(WriteOffRoutine(c)); });
+                Loc.F("Report {0} as a dead end?", c.displayName) + "\n<size=28><color=#9a9aa8>" + Loc.F("Right: {0} comes off your target.", MoneyManager.Usd(Money.CutFor(c))) + "\n" +
+                Loc.T("Wrong, or no proof yet: the boss says no, and it costs an hour.") + "</color></size>",
+                Loc.T("Report"), Loc.T("Not yet"), () => { if (!busy) StartCoroutine(WriteOffRoutine(c)); });
         }
 
         IEnumerator WriteOffRoutine(CaseRuntime c)
@@ -50,15 +50,15 @@ namespace DebtJam
             else Clock.Spend(Mathf.Min(WriteOffPenaltyMinutes, Clock.minutesLeftToday));
             todayLog.Add(new OverlayView.ReceiptLine
             {
-                left = $"{clock} REPORT {c.displayName}",
-                right = right ? "WRITTEN OFF" : "REJECTED",
+                left = $"{clock} {Loc.Pick("REPORT", "上报")} {c.displayName}",
+                right = Loc.T(right ? "WRITTEN OFF" : "REJECTED"),
                 color = right ? new Color(0.62f, 0.45f, 0.05f) : new Color(0.7f, 0.15f, 0.15f)
             });
 
             ShowDesk();
             if (fromComputer) { ui.Computer.Open(); ui.Computer.OpenProfile(c); }
             RefreshViews();
-            ui.Overlay.Toast(right ? $"Written off: target -{MoneyManager.Usd(cut)}" : "Report rejected: -1h", right ? ToastKind.Good : ToastKind.Error, 3.5f);
+            ui.Overlay.Toast(right ? Loc.F("Written off: target -{0}", MoneyManager.Usd(cut)) : Loc.T("Report rejected: -1h"), right ? ToastKind.Good : ToastKind.Error, 3.5f);
             yield return new WaitForSeconds(0.5f);
             foreach (var u in Cases.DrainUnlocks())
                 yield return ui.Overlay.NewFile(u.displayName, u.so ? u.so.portrait : null);
@@ -66,9 +66,9 @@ namespace DebtJam
             RefreshViews();
             var mode = ui.Hud.Mode;
             if (mode != modeBefore && mode == HudView.ClockOutMode.Report)
-                ui.Overlay.Toast("Every file is closed. Press REPORT when you are done.", ToastKind.Good, 4.5f);
+                ui.Overlay.Toast(Loc.T("Every file is closed. Press REPORT when you are done."), ToastKind.Good, 4.5f);
             else if (mode != modeBefore && mode == HudView.ClockOutMode.OutOfHours)
-                ui.Overlay.Toast("Out of hours. Clock out when you are ready.", ToastKind.Info, 4.5f);
+                ui.Overlay.Toast(Loc.T("Out of hours. Clock out when you are ready."), ToastKind.Info, 4.5f);
             busy = false;
         }
     }

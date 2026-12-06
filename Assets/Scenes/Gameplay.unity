@@ -185,10 +185,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fd18934fa2162524386e24c064246771, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  target: 40000
+  weekTarget: 50000
+  writeOffShare: 0.5
   normalThreshold: 20000
   totalCollected: 0
   collectedToday: 0
+  writtenOff: 0
 --- !u!114 &444965600
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -209,6 +211,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b9098982d1dc1a048b717794ebfd67e1, type: 2}
   - {fileID: 11400000, guid: 432f1b1bcc7e5284ab51835d0e427423, type: 2}
   storyFile: {fileID: 4900000, guid: 99f51822170d6ec4daea8cb1d1bc24de, type: 3}
+  storyFileZh: {fileID: 4900000, guid: 3c635aa05f0559646a60f66826181ac9, type: 3}
+  uiZh: {fileID: 4900000, guid: 8e8603c8925489a4cba17ef4420913b8, type: 3}
 --- !u!114 &444965601
 MonoBehaviour:
   m_ObjectHideFlags: 0

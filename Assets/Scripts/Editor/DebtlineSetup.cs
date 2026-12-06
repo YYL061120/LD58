@@ -64,6 +64,7 @@ namespace DebtJam.EditorTools
         public static void Setup()
         {
             FixImporters();
+            ChineseFont.Build();
             var debtors = PrepareDebtors();
 
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
@@ -94,6 +95,8 @@ namespace DebtJam.EditorTools
 
             cases.allDebtors = debtors;
             cases.storyFile = Need<TextAsset>(StoryDir + "/Story.txt");
+            cases.storyFileZh = Need<TextAsset>(StoryDir + "/zh/Story.txt");
+            cases.uiZh = Need<TextAsset>(StoryDir + "/zh/UI.txt");
             flow.ui = ui;
             AssignArt(ui.art);
             AssignSounds(ui.sounds);
@@ -223,6 +226,7 @@ namespace DebtJam.EditorTools
                     if (!string.IsNullOrEmpty(err)) Debug.LogWarning("[Setup] rename failed: " + err);
                 }
                 so.story = Need<TextAsset>($"{StoryDir}/{file}.txt");
+                so.storyZh = Need<TextAsset>($"{StoryDir}/zh/{file}.txt");
                 so.portrait = Need<Sprite>($"{People}{portrait}.png");
                 EditorUtility.SetDirty(so);
                 result.Add(so);

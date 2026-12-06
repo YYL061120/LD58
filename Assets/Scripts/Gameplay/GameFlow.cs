@@ -39,6 +39,7 @@ namespace DebtJam
             if (devMenu) gameObject.AddComponent<DevMenu>().Build(ui, this);
             ui.Talk.OnEvent = OnDialogueEvent;
             Cases.OnCasesChanged += RefreshViews;
+            Loc.Changed += RefreshViews;
             ui.PlayMusic(ui.sounds.bgm);
 
             busy = true;
@@ -49,7 +50,7 @@ namespace DebtJam
             else ui.Title.Show(() => StartCoroutine(BeginWeek(true)));
         }
 
-        void OnDestroy() { if (Cases) Cases.OnCasesChanged -= RefreshViews; }
+        void OnDestroy() { if (Cases) Cases.OnCasesChanged -= RefreshViews; Loc.Changed -= RefreshViews; }
 
         // ---------------- week / days ----------------
         IEnumerator BeginWeek(bool intro)
@@ -57,10 +58,12 @@ namespace DebtJam
             busy = true;
             if (intro && Cases.Story.HasNode("intro"))
             {
+                ui.FadeOutMusic(0.8f);   // the boss's call plays over silence: typing blips and his moods only
                 yield return ui.Overlay.Card("", "", 0.2f, fadeOut: false);
                 ui.Title.gameObject.SetActive(false);
                 StartCoroutine(ui.Overlay.HideCard());
                 yield return PlayStory("intro", endBlack: true);   // straight into the day card, no glimpse of the desk
+                ui.PlayMusic(ui.sounds.bgm);
             }
             ui.Title.gameObject.SetActive(false);
             yield return DayStartCard();
@@ -72,8 +75,8 @@ namespace DebtJam
             ui.Play(ui.sounds.dayChange);
             todayLog.Clear();
             int open = Cases.cases.Count(c => c.visible && c.IsOpen);
-            string sub = $"{GameClock.Hours(Clock.minutesLeftToday)} on the clock  -  {open} open file{(open == 1 ? "" : "s")}\n" +
-                         $"<color=#ffd35a>{MoneyManager.Usd(Money.totalCollected)}</color> of {MoneyManager.Usd(Money.Target)} collected";
+            string sub = Loc.F(open == 1 ? "{0} on the clock  -  {1} open file" : "{0} on the clock  -  {1} open files", GameClock.Hours(Clock.minutesLeftToday), open) + "\n" +
+                         Loc.F("{0} of {1} collected", $"<color=#ffd35a>{MoneyManager.Usd(Money.totalCollected)}</color>", MoneyManager.Usd(Money.Target));
             yield return ui.Overlay.DayCard(Clock.currentDay, Clock.totalDays, sub);
             ShowDesk();
             yield return ui.Overlay.HideCard();
@@ -83,7 +86,7 @@ namespace DebtJam
         {
             busy = true;
             ShowDesk();
-            yield return ui.Overlay.Receipt(outOfHours ? "OUT OF HOURS" : "CLOCKED OUT", DayReceipt());
+            yield return ui.Overlay.Receipt(Loc.T(outOfHours ? "OUT OF HOURS" : "CLOCKED OUT"), DayReceipt());
             yield return ui.Overlay.Card("", "", 0.25f, fadeOut: false);
             if (!Clock.AdvanceDay())
             {
@@ -98,8 +101,8 @@ namespace DebtJam
         IEnumerator EndWeek(bool everythingClosed)
         {
             busy = true;
-            string title = everythingClosed ? "Every file closed" : "Friday, 6 PM";
-            string sub = everythingClosed ? "Nothing left on your desk.\nTime to report to the boss." : "The week is over.\nThe boss wants a word.";
+            string title = Loc.T(everythingClosed ? "Every file closed" : "Friday, 6 PM");
+            string sub = Loc.T(everythingClosed ? "Nothing left on your desk.\nTime to report to the boss." : "The week is over.\nThe boss wants a word.");
             yield return ui.Overlay.Card(title, sub, 0f, fadeOut: false);
 
             string node = Money.EndingNode();
@@ -107,7 +110,7 @@ namespace DebtJam
             ShowDesk();
             ui.Hud.gameObject.SetActive(false);
             StartCoroutine(ui.Overlay.HideCard());
-            if (Cases.Story.HasNode(node)) yield return PlayStory(node);
+            if (Cases.Story.HasNode(node)) yield return PlayStory(node, endBlack: true);   // straight into the ending picture
             ui.Overlay.ShowEnding(Money.EndingTitle(), Summary(), node);
         }
 
@@ -118,35 +121,35 @@ namespace DebtJam
             var muted = new Color(0.45f, 0.43f, 0.4f);
             var lines = new List<OverlayView.ReceiptLine>
             {
-                new() { left = "DEBTLINE RECOVERY", big = true },
-                new() { left = $"DAILY REPORT  -  {Clock.Weekday.ToUpperInvariant()}", color = muted },
+                new() { left = Loc.T("DEBTLINE RECOVERY"), big = true },
+                new() { left = Loc.F("DAILY REPORT  -  {0}", Loc.T(Clock.Weekday).ToUpperInvariant()), color = muted },
                 new() { rule = true },
             };
-            if (todayLog.Count == 0) lines.Add(new() { left = "no calls, no visits", color = muted });
+            if (todayLog.Count == 0) lines.Add(new() { left = Loc.T("no calls, no visits"), color = muted });
             lines.AddRange(todayLog);
             lines.Add(new() { rule = true });
-            lines.Add(new() { left = "HOURS USED", right = $"{GameClock.Hours(Clock.MinutesUsedToday)} / {GameClock.Hours(Clock.MinutesPerDay)}", color = ink });
-            lines.Add(new() { left = "TODAY", right = MoneyManager.Usd(Money.collectedToday), big = true, color = Money.collectedToday > 0 ? new Color(0.15f, 0.5f, 0.22f) : ink });
-            lines.Add(new() { left = "WEEK", right = $"{MoneyManager.Usd(Money.totalCollected)} / {MoneyManager.Usd(Money.Target)}", color = ink });
+            lines.Add(new() { left = Loc.T("HOURS USED"), right = $"{GameClock.Hours(Clock.MinutesUsedToday)} / {GameClock.Hours(Clock.MinutesPerDay)}", color = ink });
+            lines.Add(new() { left = Loc.T("TODAY"), right = MoneyManager.Usd(Money.collectedToday), big = true, color = Money.collectedToday > 0 ? new Color(0.15f, 0.5f, 0.22f) : ink });
+            lines.Add(new() { left = Loc.T("WEEK"), right = $"{MoneyManager.Usd(Money.totalCollected)} / {MoneyManager.Usd(Money.Target)}", color = ink });
             lines.Add(new() { rule = true });
-            lines.Add(new() { left = Clock.IsLastDay ? "the boss is waiting." : "see you tomorrow.", color = muted });
+            lines.Add(new() { left = Loc.T(Clock.IsLastDay ? "the boss is waiting." : "see you tomorrow."), color = muted });
             return lines;
         }
 
         string Summary()
         {
             var sb = new StringBuilder();
-            sb.Append($"Collected this week: <color=#ffd35a>{MoneyManager.Usd(Money.totalCollected)}</color> of {MoneyManager.Usd(Money.Target)}");
+            sb.Append(Loc.F("Collected this week: {0} of {1}", $"<color=#ffd35a>{MoneyManager.Usd(Money.totalCollected)}</color>", MoneyManager.Usd(Money.Target)));
             if (Money.writtenOff > 0)
-                sb.Append($"  <color=#9a9aa8>({MoneyManager.Usd(Money.weekTarget)} minus {MoneyManager.Usd(Money.writtenOff)} written off)</color>");
+                sb.Append("  <color=#9a9aa8>" + Loc.F("({0} minus {1} written off)", MoneyManager.Usd(Money.weekTarget), MoneyManager.Usd(Money.writtenOff)) + "</color>");
             sb.Append("\n\n");
             foreach (var c in Cases.cases)
             {
-                string line = !c.visible ? "<color=#77778a>file never reached your desk</color>"
-                    : c.outcome == CaseOutcome.Collected ? $"<color=#6fd07f>paid {MoneyManager.Usd(c.collected)}</color> of {MoneyManager.Usd(c.owed)}"
-                    : c.outcome == CaseOutcome.DeadEnd && c.writtenOff ? $"<color=#e0b43c>written off</color> <color=#9a9aa8>(target -{MoneyManager.Usd(Money.CutFor(c))})</color>"
-                    : c.outcome == CaseOutcome.DeadEnd ? "<color=#e06060>dead end</color> <color=#9a9aa8>(found the hard way)</color>"
-                    : $"still open ({MoneyManager.Usd(c.owed)} owed)";
+                string line = !c.visible ? $"<color=#77778a>{Loc.T("file never reached your desk")}</color>"
+                    : c.outcome == CaseOutcome.Collected ? $"<color=#6fd07f>{Loc.F("paid {0}", MoneyManager.Usd(c.collected))}</color> {Loc.F("of {0}", MoneyManager.Usd(c.owed))}"
+                    : c.outcome == CaseOutcome.DeadEnd && c.writtenOff ? $"<color=#e0b43c>{Loc.T("written off")}</color> <color=#9a9aa8>{Loc.F("(target -{0})", MoneyManager.Usd(Money.CutFor(c)))}</color>"
+                    : c.outcome == CaseOutcome.DeadEnd ? $"<color=#e06060>{Loc.T("dead end")}</color> <color=#9a9aa8>{Loc.T("(found the hard way)")}</color>"
+                    : Loc.F("still open ({0} owed)", MoneyManager.Usd(c.owed));
                 sb.Append(c.visible ? c.displayName : "???").Append("  -  ").Append(line).Append('\n');
             }
             return sb.ToString();
@@ -185,8 +188,8 @@ namespace DebtJam
             // nothing left to lose: no need to ask
             if (Cases.AllResolved) { StartCoroutine(EndWeek(true)); return; }
             if (Clock.minutesLeftToday < 60) { StartCoroutine(EndDay(true)); return; }
-            ui.Overlay.Confirm($"Clock out for today?\n<size=28><color=#9a9aa8>{GameClock.Hours(Clock.minutesLeftToday)} left on the clock will be lost.</color></size>",
-                               "Clock out", "Keep working", () => { if (!busy) StartCoroutine(EndDay(false)); });
+            ui.Overlay.Confirm(Loc.T("Clock out for today?") + "\n<size=28><color=#9a9aa8>" + Loc.F("{0} left on the clock will be lost.", GameClock.Hours(Clock.minutesLeftToday)) + "</color></size>",
+                               Loc.T("Clock out"), Loc.T("Keep working"), () => { if (!busy) StartCoroutine(EndDay(false)); });
         }
 
         void RefreshViews()
@@ -307,10 +310,10 @@ namespace DebtJam
         {
             var c = actionCase;
             if (c == null) return;
-            string verb = actionType == ActionType.Call ? "CALL" : actionType == ActionType.Visit ? "VISIT" : "TEXT";
+            string verb = Loc.T(actionType == ActionType.Call ? "CALL" : actionType == ActionType.Visit ? "VISIT" : "TEXT");
             string result; Color color = UIKit.Ink;
             if (c.collected > actionCollectedBefore) { result = "+" + MoneyManager.Usd(c.collected - actionCollectedBefore); color = new Color(0.15f, 0.5f, 0.22f); }
-            else if (c.outcome == CaseOutcome.DeadEnd && actionOutcomeBefore != CaseOutcome.DeadEnd) { result = "DEAD END"; color = new Color(0.7f, 0.15f, 0.15f); }
+            else if (c.outcome == CaseOutcome.DeadEnd && actionOutcomeBefore != CaseOutcome.DeadEnd) { result = Loc.T("DEAD END"); color = new Color(0.7f, 0.15f, 0.15f); }
             else result = "-";
             todayLog.Add(new OverlayView.ReceiptLine { left = $"{actionClock} {verb} {c.displayName}", right = result, color = color });
             actionCase = null;
@@ -335,11 +338,11 @@ namespace DebtJam
             RefreshViews();
             var mode = ui.Hud.Mode;
             if (hardWay)
-                ui.Overlay.Toast("Dead end, found the hard way: nothing off your target. Report dead ends from the file before they eat your hours.", ToastKind.Error, 5.5f);
+                ui.Overlay.Toast(Loc.T("Dead end, found the hard way: nothing off your target. Report dead ends from the file before they eat your hours."), ToastKind.Error, 5.5f);
             else if (mode != modeBefore && mode == HudView.ClockOutMode.Report)
-                ui.Overlay.Toast("Every file is closed. Press REPORT when you are done.", ToastKind.Good, 4.5f);
+                ui.Overlay.Toast(Loc.T("Every file is closed. Press REPORT when you are done."), ToastKind.Good, 4.5f);
             else if (mode != modeBefore && mode == HudView.ClockOutMode.OutOfHours)
-                ui.Overlay.Toast("Out of hours. Clock out when you are ready.", ToastKind.Info, 4.5f);
+                ui.Overlay.Toast(Loc.T("Out of hours. Clock out when you are ready."), ToastKind.Info, 4.5f);
             while (Time.unscaledTime < guardUntil) yield return null;
             busy = false;
         }
@@ -347,8 +350,8 @@ namespace DebtJam
         public void OnDialogueEvent(DlgEvent ev)
         {
             if (ev.kind != DlgEventKind.Notice || ev.text == null) return;
-            if (ev.text.StartsWith("+$")) ui.Play(ui.sounds.collect);
-            else if (ev.text.StartsWith("Case closed")) ui.Play(ui.sounds.deadEnd);
+            if (ev.cmd == "collect") ui.Play(ui.sounds.collect);
+            else if (ev.cmd == "deadend") ui.Play(ui.sounds.deadEnd);
         }
     }
 }

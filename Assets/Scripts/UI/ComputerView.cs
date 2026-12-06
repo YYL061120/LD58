@@ -40,7 +40,36 @@ namespace DebtJam.UI
             Profile.Build(ui, f);
             mRoot.gameObject.SetActive(false);
             pRoot.gameObject.SetActive(false);
+            BuildLanguageSwitch(ui);
         }
+
+        GameObject langZh;
+
+        /// <summary>
+        /// The "ENG" in the taskbar's tray (drawn at 1129..1225 x 1003..1057) switches the language. In Chinese a patch of
+        /// taskbar grey covers it and says 中文 instead.
+        /// </summary>
+        void BuildLanguageSwitch(GameUIRoot ui)
+        {
+            const float x = 1116, y = 996, w = 124, h = 68;
+            var patch = UIKit.Img(transform, "LangZh", null, x, y, w, h, new Color32(123, 125, 125, 255));
+            UIKit.Text(patch.transform, "T", "中文", 0, -2, w, h, 46, Color.white, TMPro.TextAlignmentOptions.Center);
+            langZh = patch.gameObject;
+            var hover = UIKit.Img(transform, "LangHover", null, x, y, w, h, new Color(1, 1, 1, 0.18f));
+            hover.gameObject.SetActive(false);
+            UIKit.Hotspot(transform, "Hot_Lang", x, y, w, h, hover.gameObject, () =>
+            {
+                Loc.SetZh(!Loc.Zh);
+                ui.Sfx("click", 0.7f);
+                Juice.Punch(patch.rectTransform, 0.1f, 0.2f);
+            });
+            ShowLanguage();
+            Loc.Changed += ShowLanguage;
+        }
+
+        void ShowLanguage() { if (langZh) langZh.SetActive(Loc.Zh); }
+
+        void OnDestroy() => Loc.Changed -= ShowLanguage;
 
         public void Open()
         {
@@ -176,7 +205,7 @@ namespace DebtJam.UI
             foreach (var c in CaseManager.I.Visible)
             {
                 var cc = c;
-                string sub = c.IsOpen ? (c.HasPhone ? Fmt.Phone(c.phone) : "no number") : Fmt.Status(c);
+                string sub = c.IsOpen ? (c.HasPhone ? Fmt.Phone(c.phone) : Loc.T("no number")) : Fmt.Status(c);
                 var b = UIKit.Button(contacts, "Contact_" + c.id, $"{c.displayName}\n<size=24><color=#55556a>{sub}</color></size>", 0, y, 212, 98, () =>
                 {
                     if (Running) return;
@@ -313,7 +342,7 @@ namespace DebtJam.UI
             BuildContacts();
             RebuildLog();
             UIKit.Clear(input);
-            if (Log(c).Count > 0) Add(Kind.Narration, "- " + GameClock.I.Weekday + " " + GameClock.I.ClockText + " -");
+            if (Log(c).Count > 0) Add(Kind.Narration, "- " + Loc.T(GameClock.I.Weekday) + " " + GameClock.I.ClockText + " -");
 
             while (true)
             {
@@ -340,8 +369,8 @@ namespace DebtJam.UI
                     default:
                         if (ev.role == LineRole.Npc)
                         {
-                            if (receipt) receipt.text = "Read";
-                            yield return Typing(string.IsNullOrEmpty(ev.speaker) ? c.displayName : ev.speaker, ev.text);
+                            if (receipt) receipt.text = Loc.T("Read");
+                            yield return Typing(string.IsNullOrEmpty(ev.speaker) ? c.displayName : Loc.T(ev.speaker), ev.text);
                             Add(Kind.Npc, ev.text);
                             ui.Play(ui.sounds.msgReceive, 0.7f);
                             yield return Beat(0.2f);
@@ -351,7 +380,7 @@ namespace DebtJam.UI
                             Add(Kind.Player, ev.text);
                             ui.Play(ui.sounds.msgSend, 0.7f);
                             yield return Beat(0.3f);
-                            ShowReceipt("Delivered");
+                            ShowReceipt(Loc.T("Delivered"));
                             yield return Beat(0.15f);
                         }
                         else
@@ -383,7 +412,7 @@ namespace DebtJam.UI
         IEnumerator Typing(string who, string text)
         {
             UIKit.Clear(input);
-            var t = UIKit.Text(input, "Typing", who + " is typing...", 40, 90, InW - 80, 60, 30, UIKit.Muted, TextAlignmentOptions.Center);
+            var t = UIKit.Text(input, "Typing", Loc.F("{0} is typing...", who), 40, 90, InW - 80, 60, 30, UIKit.Muted, TextAlignmentOptions.Center);
             // a "..." bubble at the bottom of the log with three hopping dots
             var bubble = UIKit.Img(content, "TypingBubble", null, 24, contentHeight, 120, 66, Color.white);
             GameArt.Skin(bubble, "bubble_left");
@@ -534,7 +563,7 @@ namespace DebtJam.UI
             bool canReport = selected != null && selected.IsOpen;
             report.gameObject.SetActive(canReport);
             float factsH = canReport ? FactsHWithReport : FactsH;
-            if (selected == null) { head.text = "No files."; facts.text = ""; portrait.enabled = false; return; }
+            if (selected == null) { head.text = Loc.T("No files."); facts.text = ""; portrait.enabled = false; return; }
             var s = selected;
             portrait.sprite = s.so ? s.so.portrait : null;
             portrait.enabled = portrait.sprite;
@@ -545,22 +574,22 @@ namespace DebtJam.UI
                 portraitStamp.gameObject.SetActive(st);
             }
             string statusColor = s.outcome == CaseOutcome.Collected ? "2a7a3a" : s.outcome == CaseOutcome.DeadEnd ? "a02020" : "1f3a8c";
-            head.text = $"<size=54>{s.displayName}</size>\n<color=#55556a>File {s.id}</color>   Owes {MoneyManager.Usd(s.owed)}\n<color=#{statusColor}>{Fmt.Status(s)}</color>";
+            head.text = $"<size=54>{s.displayName}</size>\n<color=#55556a>{Loc.F("File {0}", s.id)}</color>   {Loc.F("Owes {0}", MoneyManager.Usd(s.owed))}\n<color=#{statusColor}>{Fmt.Status(s)}</color>";
 
             // one row per profile entry: a small mark for how sure we are, then the entry
             float fy = 0;
             int row = 0;
             foreach (var f in s.facts)
             {
-                string val = f.value;
+                string val = Loc.T(f.value);
                 string line = f.state switch
                 {
                     FactState.KnownTrue => val,
                     FactState.Unknown => $"<color=#8a8a95><i>{val} (?)</i></color>",
-                    _ => $"<color=#b02020><s>{val}</s> (false)</color>"
+                    _ => $"<color=#b02020><s>{val}</s> {Loc.T("(false)")}</color>"
                 };
-                if (!string.IsNullOrEmpty(f.oldValue)) line = $"<color=#9a9aa5><s>{f.oldValue}</s></color>  {line}";
-                string text = $"<color=#55556a>{f.key}:</color> {line}";
+                if (!string.IsNullOrEmpty(f.oldValue)) line = $"<color=#9a9aa5><s>{Loc.T(f.oldValue)}</s></color>  {line}";
+                string text = $"<color=#55556a>{Loc.T(f.key)}:</color> {line}";
                 facts.fontSize = 31;
                 float h = Mathf.Max(44, facts.GetPreferredValues(text, 660, 0).y + 8);
                 if (fy + h > factsH) break;
@@ -586,7 +615,7 @@ namespace DebtJam.UI
             }
             facts.text = "";
             if (!string.IsNullOrEmpty(s.note))
-                UIKit.Text(factRows, "Note", $"<color=#55556a>{s.note}</color>", 0, fy + 14, canReport ? 400 : 724, Mathf.Max(40, (canReport ? 490 : factsH) - fy - 14), 28, UIKit.Ink);
+                UIKit.Text(factRows, "Note", $"<color=#55556a>{Loc.T(s.note)}</color>", 0, fy + 14, canReport ? 400 : 724, Mathf.Max(40, (canReport ? 490 : factsH) - fy - 14), 28, UIKit.Ink);
         }
     }
 }

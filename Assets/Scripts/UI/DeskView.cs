@@ -30,6 +30,7 @@ namespace DebtJam.UI
             BuildEgg(flow);
             if (MoneyManager.I) MoneyManager.I.OnMoneyChanged += RefreshSticky;
             if (CaseManager.I) CaseManager.I.OnCasesChanged += RefreshSticky;
+            Loc.Changed += RefreshSticky;
             RefreshSticky();
         }
 
@@ -37,6 +38,7 @@ namespace DebtJam.UI
         {
             if (MoneyManager.I) MoneyManager.I.OnMoneyChanged -= RefreshSticky;
             if (CaseManager.I) CaseManager.I.OnCasesChanged -= RefreshSticky;
+            Loc.Changed -= RefreshSticky;
         }
 
         /// <summary>A sticky note on the monitor with the week's target, so the goal is always in sight.</summary>
@@ -62,8 +64,8 @@ namespace DebtJam.UI
             if (!m || !stickyText) return;
             int left = Mathf.Max(0, m.Target - m.totalCollected);
             stickyText.text = left > 0
-                ? $"<size=22>THIS WEEK</size>\n{MoneyManager.Usd(m.Target)}\n<size=22><color=#b02020>{MoneyManager.Usd(left)} to go</color></size>"
-                : $"<size=22>THIS WEEK</size>\n<color=#2a7a3a>DONE!</color>\n<size=22>{MoneyManager.Usd(m.totalCollected)}</size>";
+                ? $"<size=22>{Loc.T("THIS WEEK")}</size>\n{MoneyManager.Usd(m.Target)}\n<size=22><color=#b02020>{Loc.F("{0} to go", MoneyManager.Usd(left))}</color></size>"
+                : $"<size=22>{Loc.T("THIS WEEK")}</size>\n<color=#2a7a3a>{Loc.T("DONE!")}</color>\n<size=22>{MoneyManager.Usd(m.totalCollected)}</size>";
             if (isActiveAndEnabled) Juice.Punch(sticky, 0.08f, 0.3f);
         }
 

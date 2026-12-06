@@ -17,6 +17,10 @@ namespace DebtJam
         [Header("Intro and ending scenes (Assets/Story/Story.txt)")]
         public TextAsset storyFile;
 
+        [Header("Chinese (Assets/Story/zh): Story.txt's twin and the interface table UI.txt")]
+        public TextAsset storyFileZh;
+        public TextAsset uiZh;
+
         public readonly List<CaseRuntime> cases = new();
         public DialogueScript Story { get; private set; }
 
@@ -53,7 +57,20 @@ namespace DebtJam
 
             Story = DialogueScript.Parse(storyFile ? storyFile.text : "", storyFile ? storyFile.name : "Story");
             foreach (var e in Story.errors) Debug.LogError("[Story] " + e);
+            LoadChinese();
             OnCasesChanged?.Invoke();
+        }
+
+        /// <summary>Builds the Chinese layer: the interface table first, then every story's Chinese twin.</summary>
+        void LoadChinese()
+        {
+            Loc.Clear();
+            if (uiZh) Loc.AddTable(uiZh.text);
+            var problems = new List<string>();
+            foreach (var c in cases)
+                if (c.so && c.so.storyZh) Loc.AddStory(c.script, DialogueScript.Parse(c.so.storyZh.text, "zh/" + c.so.storyZh.name), problems);
+            if (storyFileZh) Loc.AddStory(Story, DialogueScript.Parse(storyFileZh.text, "zh/" + storyFileZh.name), problems);
+            foreach (var p in problems) Debug.LogWarning("[Story zh] " + p);
         }
 
         public CaseRuntime Get(string id) => cases.FirstOrDefault(c => c.id == id);

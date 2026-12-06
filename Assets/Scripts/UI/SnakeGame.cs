@@ -131,16 +131,16 @@ namespace DebtJam.UI
             again.gameObject.SetActive(s == State.Over);
             if (s == State.Ready)
             {
-                bigText.text = "SNAKE";
-                subText.text = "arrow keys or WASD to start\ncollect the cash, dodge the walls and yourself";
+                bigText.text = Loc.T("SNAKE");
+                subText.text = Loc.T("arrow keys or WASD to start\ncollect the cash, dodge the walls and yourself");
             }
             if (s != State.Playing) Juice.PopIn(bigText.transform, 0.5f, 0.35f);
         }
 
         void UpdateScore()
         {
-            scoreText.text = "COLLECTED " + MoneyManager.Usd(coins * 100);
-            bestText.text = "BEST " + MoneyManager.Usd(best * 100);
+            scoreText.text = Loc.F("COLLECTED {0}", MoneyManager.Usd(coins * 100));
+            bestText.text = Loc.F("BEST {0}", MoneyManager.Usd(best * 100));
         }
 
         public void Close()
@@ -311,8 +311,8 @@ namespace DebtJam.UI
             }
             yield return new WaitForSecondsRealtime(0.25f);
             foreach (var s in segs) s.color = Color.white;
-            bigText.text = record && coins > 0 ? "NEW RECORD!" : "GAME OVER";
-            subText.text = $"you collected {MoneyManager.Usd(coins * 100)}\nEnter to play again, Esc to close";
+            bigText.text = Loc.T(record && coins > 0 ? "NEW RECORD!" : "GAME OVER");
+            subText.text = Loc.F("you collected {0}\nEnter to play again, Esc to close", MoneyManager.Usd(coins * 100));
             SetState(State.Over);
             if (record && coins > 0) ui.Sfx("cash", 0.7f);
         }

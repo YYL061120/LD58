@@ -1,0 +1,163 @@
+# 档案 D - Jabari。一个小服装品牌的创始人，搬得太急，没留地址。
+# 看着像死账（号码在陌生人手里，又没有地址），其实不是：上报他会被驳回。
+# 那个陌生人是他表哥。电话里编个理由，或者发条短信，就能拿到新号码。
+# 打新号码时态度配合，电话里就能结清 $15,000，或者问到他的地址去上门。
+# 新号码上他不回短信。
+
+@name Jabari
+@owed 15000
+@unlock C
+@phone 72363480811
+@fact 年龄 = 30多岁
+@fact 职业 = 创业者（小服装品牌）
+@blur 欠款原因 = 业务扩张贷款，$15,000
+@blur 地址 = 无记录（可能已搬家）
+@note 资料不全。电话号码可能已经过期。
+
+# 旧号码：一个陌生人接了电话
+=== call
+@cost 60
+? newnum -> call_new
+? burned -> call_old_burned
+@show unknown
+Stranger: 喂？
+Me: 你好，我找 Jabari。
+Stranger: 你打错了。我不认识什么 Jabari。
+* [亮明身份] 我是债务回收公司的。这个号码登记在 Jabari 名下，他的账已经逾期了。 -> old_company
+* [继续追问] 你确定吗？他之前一直在用这个号码。 -> old_ask
+
+=== old_company
+@set burned
+Stranger: 欠债？那他不在这儿，也不会来。别再打这个号码了。
+@call hungup
+System: 他挂了电话。说是不认识 Jabari，挂得倒挺快。
+
+=== old_ask
+System: 对方沉默了几秒。
+Stranger: ……你找他干什么？
+* [说实话] 他欠我们公司钱。 -> old_truth
+* [编个理由] 我是他家衣服的老客户，还欠他一笔货款。 -> old_lie
+
+=== old_truth
+@set burned
+Stranger: 催债的。我就知道。别再打这个号码了。
+@call hungup
+System: 他立刻挂断了。
+
+=== old_lie
+System: 他小声嘀咕了几句，不太情愿。
+Stranger: 他好像搬去南区了。我是他表哥，又不是他秘书。
+Stranger: 他新号码是 09830611274。我跟你说，他是个大忙人，从来不回短信。
+@phone 09830611274
+@blur 地址 = 南区（未核实）
+@set newnum
+
+=== call_old_burned
+@show unknown
+Stranger: 又是你？我说了，他不在这儿！
+@call hungup
+System: 你还没开口，他就挂了。也许发条短信会有用。
+
+# 新号码：Jabari 本人
+=== call_new
+? coop -> call_new_known
+? denied -> call_new_retry
+System: 你拨通了新号码。响了很久才有人接。
+Jabari: 谁啊？你怎么有我的号码？
+System: （他听起来很警惕。）
+* [直接] 债务回收公司。你欠我们 $15,000，已经逾期了。 -> new_direct
+* [配合] 你好。我们只是确认一下你的账户情况，也许能帮你顺利解决。 -> new_coop
+
+=== new_direct
+@set denied
+Jabari: 我什么都不欠！那笔贷款早就……
+System: 他话说一半就住了口，慌了。
+@call hungup
+System: 他挂了。当事人坚决否认欠款。
+
+=== call_new_retry
+System: 这次只响了一声他就接了，但一言不发。
+Jabari: ……又是你。我说了，我什么都不欠。
+* [直接] 不认账也没用。你欠 $15,000。 -> new_direct_again
+* [配合] 我不是想为难你。咱们找个安静的办法把这事了了。 -> new_coop
+
+=== new_direct_again
+Jabari: 我没什么好说的了。
+@call hungup
+
+=== new_coop
+System: 电话那头传来一声长长的叹气。
+Jabari: ……那笔债我知道。我搬得太急，没留地址。
+@fact 欠款原因 = 业务扩张贷款，$15,000
+Jabari: 店里总算又开始赚钱了。我本来想给你们打电话的。早晚的事。
+@set coop
+* [当场结清] 那今天就结了吧。转一笔账，以后我们绝不再打扰你。 -> new_settle
+* [见面] 我更想当面谈。你现在在哪儿？ -> new_address
+
+=== new_settle
+Jabari: ……行吧。等我一下。
+@sfx keyboard
+System: 你听到一阵敲键盘的声音，然后是长长地呼了口气。
+Jabari: 转了。一万五。这下两清了吧？
+@collect 15000
+System: $15,000 全额到账，你连办公桌都没离开。
+
+=== new_address
+Jabari: 南区，第三大道9号。真要来就来吧。
+@address 南区第三大道9号
+
+=== call_new_known
+Jabari: 我的地址你都有了。我哪儿也不去。
+* [当场结清] 咱们就在电话里结了吧。转一笔账就行。 -> new_settle
+* [上门] 那我过去一趟。 -> end
+
+=== sms
+@cost 60
+? newnum -> sms_new
+Me: 你好，这是一条关于 Jabari 的重要信息，请回复确认。
+System: （一小时后，收到了回复。）
+Stranger: 你找 Jabari？我认识他。他是我表弟。
+Stranger: 别再给这个号码发短信了。他现在换了新号码，09830611274。
+Stranger: 也别费劲给他发短信了，他从来不看。打电话吧。
+@phone 09830611274
+@set newnum
+
+=== sms_new
+? coop -> sms_new_known
+Me: 你好，Jabari。关于你那笔 $15,000 的经营贷款，请尽快与我们联系。
+System: 已送达。没有回复。
+System: 他好像不回短信。打电话可能更管用。
+
+=== sms_new_known
+Me: 确认一下，你还住在第三大道吧。
+System: 已读。没有回复。
+
+=== visit
+@cost 240
+@hide
+System: 你来到 Jabari 的住处，在南区的老街区。
+System: 这一带破破烂烂。一辆生锈的面包车停在一栋破旧的公寓楼外。
+@sfx knock
+System: 你敲了敲门。
+@sfx door
+@show jabari
+System: Jabari 开了门，手里攥着一张折起来的催款通知，表情让人捉摸不透。
+Jabari: 我就知道你们早晚会来。我只是……需要多一点时间。
+Jabari: 这一次，我不跑了。
+* [威胁] 时间到了。现在就还，不然有你好受的。 -> visit_threat
+* [表示理解] 看得出你一直在努力。咱们把这事好好了结吧。 -> visit_kind
+
+=== visit_threat
+System: Jabari 没有回答。他低着头，从夹克里掏出一个装着现金的信封。
+-> visit_pay
+
+=== visit_kind
+@show jabari relieved
+System: 他的肩膀松了下来。
+Jabari: 谢谢你……给我留了点尊严。
+System: 他心甘情愿地把现金递了过来。
+-> visit_pay
+
+=== visit_pay
+@collect 15000
+System: 信封里是全额 $15,000。结案。

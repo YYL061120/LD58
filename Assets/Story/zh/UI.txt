@@ -1,0 +1,202 @@
+# 界面文字的中文。每行一条：英文 = 中文（等号两边各一个空格）。
+# 英文必须和代码里的完全一样，包括大小写、标点和空格；{0} {1} 是代码填进去的内容，中文里也要保留。
+# \n 是换行。剧情文字不在这里，在同一文件夹下和英文剧本同名的文件里。
+
+# ---------------- 说话人（剧本里的英文名字保持英文，这里只翻译身份） ----------------
+Boss = 老板
+Me = 我
+You = 我
+Man = 男人
+Woman = 女人
+Stranger = 陌生人
+Neighbor = 邻居
+
+# ---------------- 星期 ----------------
+Monday = 周一
+Tuesday = 周二
+Wednesday = 周三
+Thursday = 周四
+Friday = 周五
+Saturday = 周六
+Sunday = 周日
+
+# ---------------- 档案词条（剧本里的词条名在剧本译文里，这两个代码也会用到） ----------------
+Phone = 电话
+Address = 地址
+
+# ---------------- 标题和制作人员 ----------------
+click START or press Enter = 点击 START 或按回车开始
+CREDITS = 制作人员
+Ludum Dare 58 - remake build = Ludum Dare 58 - 重制版
+DEBTLINE  -  a Ludum Dare 58 game, remade = DEBTLINE  -  Ludum Dare 58 参赛作品重制版
+GAME DESIGN = 游戏设计
+the four of us = 我们四个人
+ART = 美术
+two artists = 两位美术
+PROGRAMMING = 程序
+two programmers = 两位程序
+Art and programming were both made with AI assistance. = 美术和程序都有 AI 辅助完成。
+Developer mode: in the game, press F1 (or the ` key) to jump to any scene or conversation. = 开发者模式：游戏中按 F1（或 Esc 下面的 ` 键）可以跳到任意场景或对话。
+BACK = 返回
+
+# ---------------- 桌面和 HUD ----------------
+Computer: messages and debtor files = 电脑：短信和欠款人档案
+Phone: call a debtor = 座机：给欠款人打电话
+Car keys: address book and home visits = 车钥匙：地址簿和上门拜访
+THIS WEEK = 本周目标
+{0} to go = 还差 {0}
+DONE! = 完成！
+play? = 玩一把？
+CLOCK OUT = 下班
+REPORT = 汇报
+DAY {0}/{1} = 第 {0}/{1} 天
+TARGET -{0} = 目标 -{0}
+
+# ---------------- 电脑：短信 ----------------
+No contacts yet. = 还没有联系人。
+Text = 发短信
+Read = 已读
+Delivered = 已送达
+{0} is typing... = {0} 正在输入……
+no number = 没有号码
+
+# ---------------- 电脑：档案 ----------------
+REPORT DEAD END = 上报死账
+No files. = 没有档案。
+File {0} = 档案 {0}
+Owes {0} = 欠款 {0}
+(false) = （假）
+NEW = 新
+PAID {0} = 已收 {0}
+WRITTEN OFF = 已核销
+DEAD END = 死账
+OPEN = 进行中
+
+# ---------------- 座机和地址簿 ----------------
+Telephone = 电话簿
+Call = 打电话
+Back = 返回
+Pick a name = 选一个名字
+ADDRESSES = 地址簿
+Drive there = 开车过去
+Drive to = 开车去找
+address unknown = 地址不明
+(unverified) = （未核实）
+unknown = 不明
+Owes = 欠款
+Status = 状态
+{0} {1} (-{2}) = {0} {1}（-{2}）
+{0} {1} = {0} {1}
+
+# ---------------- 行动不能开始的原因 ----------------
+Pick a file first = 先选一份档案
+This file isn't on your desk yet = 这份档案还没到你桌上
+Case closed: paid = 已结案：已还款
+Case closed: dead end = 已结案：死账
+No phone number on file = 档案里没有电话号码
+No valid address on file = 档案里没有有效地址
+Nothing to try here = 这里没什么可做的
+Not enough time today (needs {0}, {1} left) = 今天时间不够（需要 {0}，只剩 {1}）
+
+# ---------------- 对话里的提示 ----------------
++{0} collected = 收回 +{0}
+Profile updated: {0} = 档案更新：{0}
+New number: {0} = 新号码：{0}
+New address: {0} = 新地址：{0}
+SKIP >> = 跳过 >>
+VIDEO CALL  -  BOSS = 视频通话  -  老板
+RENT DUE NEXT WEEK = 下周交房租
+1 unread message - landlord = 1 条未读消息 - 房东
+CALL = 电话
+VISIT = 上门
+TEXT = 短信
+CALLING = 呼叫中
+CONNECTED = 已接通
+CALL ENDED = 通话结束
+NO ANSWER = 无人接听
+PAID = 已收款
+NEW NUMBER = 新号码
+NEW ADDRESS = 新地址
+PROVEN FALSE = 证实为假
+UNVERIFIED LEAD = 未核实线索
+PROFILE UPDATED = 档案更新
+
+# ---------------- 上报死账 ----------------
+Talk to {0} first. The boss will want a reason. = 先联系一下 {0}。老板会要理由的。
+Report {0} as a dead end? = 把 {0} 上报为死账？
+Right: {0} comes off your target. = 报对了：目标减少 {0}。
+Wrong, or no proof yet: the boss says no, and it costs an hour. = 报错了或证据不足：老板驳回，还要浪费一小时。
+Report = 上报
+Not yet = 再想想
+REJECTED = 被驳回
+Written off: target -{0} = 已核销：目标 -{0}
+Report rejected: -1h = 上报被驳回：-1小时
+Dead end, found the hard way: nothing off your target. Report dead ends from the file before they eat your hours. = 白跑一趟才发现是死账：目标一分没减。下次在档案里先上报，别让它吃掉你的时间。
+Every file is closed. Press REPORT when you are done. = 所有档案都结了。准备好就按“汇报”。
+Out of hours. Clock out when you are ready. = 今天的时间用完了。准备好就下班吧。
+
+# ---------------- 一天和一周 ----------------
+{0} on the clock  -  {1} open file = 今天还有 {0}  -  {1} 份档案没结
+{0} on the clock  -  {1} open files = 今天还有 {0}  -  {1} 份档案没结
+{0} of {1} collected = 已收 {0} / 目标 {1}
+OUT OF HOURS = 时间用完
+CLOCKED OUT = 已下班
+Every file closed = 所有档案已结
+Friday, 6 PM = 周五，下午六点
+Nothing left on your desk.\nTime to report to the boss. = 桌上已经没有档案了。\n该向老板汇报了。
+The week is over.\nThe boss wants a word. = 这一周结束了。\n老板找你谈话。
+DEBTLINE RECOVERY = DEBTLINE 债务回收
+DAILY REPORT  -  {0} = 每日报告  -  {0}
+no calls, no visits = 没打电话，也没上门
+HOURS USED = 用时
+TODAY = 今日
+WEEK = 本周
+the boss is waiting. = 老板在等你。
+see you tomorrow. = 明天见。
+Clock out for today? = 今天就下班吗？
+{0} left on the clock will be lost. = 剩下的 {0} 就浪费了。
+Clock out = 下班
+Keep working = 继续干活
+click to continue = 点击继续
+Driving... = 开车中……
+to {0} = 前往 {0}
+DEBTOR FILE = 欠款人档案
+NEW FILE = 新档案
+
+# ---------------- 结局 ----------------
+Target reached = 目标达成
+Surviving, barely = 勉强过关
+On the verge of being fired = 快要被炒了
+Collected this week: {0} of {1} = 本周收回：{0} / {1}
+({0} minus {1} written off) = （{0} 减去核销的 {1}）
+file never reached your desk = 这份档案没来得及到你桌上
+paid {0} = 已还 {0}
+of {0} = / {0}
+written off = 已核销
+(target -{0}) = （目标 -{0}）
+dead end = 死账
+(found the hard way) = （白跑一趟才发现）
+still open ({0} owed) = 未结（欠 {0}）
+Play again = 再玩一次
+Quit = 退出
+
+# ---------------- 弹窗和暂停 ----------------
+Yes = 是
+No = 否
+PAUSED = 暂停
+Resume = 继续
+Music = 音乐
+Sounds = 音效
+Restart week = 重开这一周
+Esc to resume  -  hold Ctrl to fast-forward talk = Esc 继续  -  按住 Ctrl 快进对话
+
+# ---------------- 贪吃蛇 ----------------
+SNAKE.EXE = 贪吃蛇.EXE
+PLAY AGAIN = 再来一局
+SNAKE = 贪吃蛇
+arrow keys or WASD to start\ncollect the cash, dodge the walls and yourself = 方向键或 WASD 开始\n吃钱，别撞墙，别咬到自己
+COLLECTED {0} = 收集 {0}
+BEST {0} = 最高 {0}
+NEW RECORD! = 新纪录！
+GAME OVER = 游戏结束
+you collected {0}\nEnter to play again, Esc to close = 你收集了 {0}\n回车再来一局，Esc 关闭

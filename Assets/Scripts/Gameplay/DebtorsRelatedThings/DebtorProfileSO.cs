@@ -16,5 +16,7 @@ namespace DebtJam
         public Sprite visitBackground;
         [Tooltip("Story file in Assets/Story (see the README there for the format).")]
         public TextAsset story;
+        [Tooltip("The same story in Chinese (Assets/Story/zh). Only its words are used; the English file decides what happens.")]
+        public TextAsset storyZh;
     }
 }

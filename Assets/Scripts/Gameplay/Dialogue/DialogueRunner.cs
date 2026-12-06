@@ -114,7 +114,7 @@ namespace DebtJam
             if (offered == null || index < 0 || index >= offered.Count) return;
             var c = offered[index];
             offered = null;
-            pending.Enqueue(new DlgEvent { kind = DlgEventKind.Line, role = LineRole.Player, speaker = PlayerSpeaker, text = Text(c.say) });
+            pending.Enqueue(new DlgEvent { kind = DlgEventKind.Line, role = LineRole.Player, speaker = PlayerSpeaker, text = Say(c.say) });
             Jump(c.target);
         }
 
@@ -129,7 +129,7 @@ namespace DebtJam
         DlgEvent ChoicesEvent()
         {
             var list = new List<DlgChoice>();
-            for (int i = 0; i < offered.Count; i++) list.Add(new DlgChoice { index = i, label = Text(offered[i].text) });
+            for (int i = 0; i < offered.Count; i++) list.Add(new DlgChoice { index = i, label = Say(offered[i].text) });
             return new DlgEvent { kind = DlgEventKind.Choices, choices = list };
         }
 
@@ -147,11 +147,14 @@ namespace DebtJam
             {
                 kind = DlgEventKind.Line, role = role,
                 speaker = role == LineRole.System ? "" : st.speaker,
-                text = Text(st.text)
+                text = Say(st.text)
             };
         }
 
+        /// <summary>Text kept in the case (facts): English, placeholders filled.</summary>
         string Text(string s) => host != null ? host.Interpolate(s, rt) : s;
+        /// <summary>Text shown on screen: in the player's language, placeholders filled.</summary>
+        string Say(string s) => Text(Loc.T(s));
 
         bool FlagHolds(string flag, bool negate)
         {
@@ -185,13 +188,13 @@ namespace DebtJam
                     int amount = int.TryParse(arg, out int a) ? a : rt.owed;
                     if (rt.outcome != CaseOutcome.Pending) return;
                     host?.Collect(rt, amount);
-                    Notice($"+${amount:n0} collected", "collect", amount.ToString());
+                    Notice(Loc.F("+{0} collected", $"${amount:n0}"), "collect", amount.ToString());
                     return;
                 }
                 case "deadend":
                     if (rt.outcome != CaseOutcome.Pending) return;
                     host?.DeadEnd(rt);
-                    Notice("Case closed: dead end", "deadend");
+                    Notice(Loc.T("Case closed: dead end"), "deadend");
                     return;
                 case "fact":
                 case "blur":
@@ -199,16 +202,16 @@ namespace DebtJam
                 {
                     if (!DialogueScript.SplitFact(arg, out var key, out var val)) return;
                     var state = st.cmd == "fact" ? FactState.KnownTrue : st.cmd == "blur" ? FactState.Unknown : FactState.Fake;
-                    if (rt.SetFact(key, Text(val), state)) Notice($"Profile updated: {key}", st.cmd, key);
+                    if (rt.SetFact(key, Text(val), state)) Notice(Loc.F("Profile updated: {0}", Loc.T(key)), st.cmd, key);
                     break;
                 }
                 case "phone":
                     rt.phone = arg;
-                    if (rt.SetFact("Phone", arg, FactState.KnownTrue)) Notice("New number: " + arg, "phone", arg);
+                    if (rt.SetFact("Phone", arg, FactState.KnownTrue)) Notice(Loc.F("New number: {0}", arg), "phone", arg);
                     break;
                 case "address":
                     rt.address = arg;
-                    if (rt.SetFact("Address", arg, FactState.KnownTrue)) Notice("New address: " + arg, "address", arg);
+                    if (rt.SetFact("Address", arg, FactState.KnownTrue)) Notice(Loc.F("New address: {0}", Loc.T(arg)), "address", arg);
                     break;
                 case "nophone": rt.phone = null; break;
                 case "noaddress": rt.address = null; break;

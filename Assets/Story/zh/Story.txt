@@ -1,0 +1,113 @@
+# 不属于任何欠债人的场景：周一开场、老板对上报死账的回应，以及周五的三个结局。
+# 游戏按本周总额选结局：低于 $20,000 是坏结局，低于目标是普通结局，否则是好结局。
+# 目标是 $50,000，玩家每证明并上报一份死账，就减去该档案欠款的一半。
+
+=== intro
+@sfx tick
+System: 周一。中午开工，咖啡还烫得没法喝。
+@sfx pop
+System: 屏幕闪了一下。一个视频通话<shake>自己弹了出来</shake>。
+Boss: 小包！来了就好。
+@show boss angry
+Boss: 我就直说了。公司现在<shake>亏得一塌糊涂</shake>。
+Boss: 你桌上有一摞欠款档案，那帮人一个都不接我电话。
+@shake
+Boss: <big>{target}</big>。周五六点前收齐。
+Boss: 收不齐，<shake>下周一</shake>就别来了。
+@show boss
+Boss: 有些档案根本就是<wave>死账</wave>。人跑出国了，号码也转了手。
+Boss: 你要是能<pop>证明</pop>哪份是死账，就在档案里上报。我给你的指标减掉<pop>一半</pop>。
+Boss: 瞎报就是浪费我时间，扣你<shake>一小时</shake>。
+@show boss smile
+Boss: 不过嘛！完成指标，有<pop>奖金</pop>拿。大大的奖金。应该吧。
+@show boss
+@sfx hangup
+System: 你还没来得及开口，通话就断了。
+Me: “应该吧。”他<wave>去年</wave>也是这么说的……
+Me: 房东还要我周日前交<pop>房租</pop>。完全没压力呢。
+System: 五天，<pop>{target}</pop>。每天只有六个小时。
+System: <pop>电脑</pop>里有档案和短信。<pop>座机</pop>用来打电话。<pop>车钥匙</pop>带你上门。
+System: 打电话或发短信大约要<pop>一小时</pop>。上门要<pop>半天</pop>。
+
+# ---- 上报死账。{name} 是被上报的档案，{cut} 是从目标里减掉的那一半。 ----
+# 如果有 writeoff_ok_<档案 id> 就播放它，否则播放 writeoff_ok。所有报错的都走 writeoff_no，
+# 不管档案其实还活着，还是证据还没拿到，所以上报永远不会泄露答案。
+
+# Karl：桌上永远是第一个死账
+=== writeoff_ok_C
+@sfx pop
+System: 屏幕一闪，视频通话<shake>自己弹了出来</shake>。又来了。
+@show boss
+Boss: 小包。{name}那份死账报告，是你发的？
+Boss: 店关了，手机转手了，三月还买了张单程票……
+@show boss smile
+Boss: 哈！还一趟车都没为他白跑。<pop>干得好。</pop>
+Boss: 说话算话，指标减一半。<pop>{cut}</pop>，划掉。
+Boss: 眼睛放亮点。那摞档案里的幽灵可不止他一个。
+@sfx hangup
+System: 你的目标变小了。
+
+# Declan：号码已经转手
+=== writeoff_ok_E
+@sfx pop
+System: 屏幕闪了一下。老板凑近了摄像头。
+@show boss
+Boss: {name}的号码两个月前就归了别人，你<wave>还没出门</wave>就看出来了？
+@show boss smile
+Boss: 我付你工资就是为了这个。呃，差不多算付了吧。
+Boss: 指标减<pop>{cut}</pop>。继续保持。
+@sfx hangup
+
+=== writeoff_ok
+@sfx pop
+System: 屏幕闪了一下。老板已经在线上了。
+@show boss
+Boss: {name}。你的报告我看了。
+@show boss smile
+Boss: 没错，这笔钱是要不回来了。眼光不错。
+Boss: 给你指标减<pop>{cut}</pop>。剩下的，给我收回来。
+@sfx hangup
+
+=== writeoff_no
+@sfx pop
+System: 屏幕闪了一下。老板脸色不太好看。
+@show boss angry
+Boss: 死账？{name}？你<shake>凭什么</shake>这么说？
+Boss: 天天有人“失踪”。转头就拿着新手机在海边晒太阳了。
+Boss: 要么拿<pop>证据</pop>来，要么拿钱来。别拿猜的糊弄我。
+@sfx hangup
+System: 一小时没了，{name}的档案还开着。
+
+=== ending_bad
+System: 周五晚上。屏幕亮了起来。老板眉头紧锁，语气平静却冰冷。
+@show boss angry
+Boss: 小包啊……我看看你这周干得怎么样。
+Boss: 哎呀……才{total}？你知不知道我们公司现在是什么处境？
+@sfx knock
+System: 他轻轻敲了敲桌子。
+Boss: 我不要借口，我要结果。你也知道，排队等你这个位子的人多的是。
+@sfx hangup
+@hide
+@bg black
+Me: 空气里是咖啡和旧机器的味道。我忽然想起房东那条没读的消息。“下周交房租。”
+System: 屏幕渐渐黑了。只剩角落里那条红色的账单提醒还在闪。
+
+=== ending_normal
+@sfx keyboard
+System: 系统上传周报时，你伸了个懒腰。老板又弹了出来，这次语气软了些。
+Boss: 嗯……{total}？还行啊，小包。至少公司还能多撑几天。
+@show boss smile
+Boss: 继续努力。说不定下个月给你批点奖金。
+Me: 奖金？这话他都说了一年了。不过……这周也还算凑合。
+System: 你合上电脑。办公室的灯还亮着，窗外的城市早已黑了。
+
+=== ending_good
+System: 办公室窗外下着雨。屏幕上轻轻闪着“目标达成”。
+@sfx success
+@show boss smile
+Boss: 哎呀，小包，这回你可真行啊！{total}！
+Boss: 看来你总算找到节奏了。我早说过，努力总有回报。
+System: 他举起了咖啡杯。
+Boss: 这个月的奖金我批了。周一来找我签字。
+Me: 那些熬夜、被挂断的电话、空空的外卖盒……总算有了意义。
+System: 你关掉电脑。窗外雨停了，城市的灯光在玻璃上闪烁。

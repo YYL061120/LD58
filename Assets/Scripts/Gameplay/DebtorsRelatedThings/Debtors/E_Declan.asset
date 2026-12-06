@@ -16,3 +16,4 @@ MonoBehaviour:
   portrait: {fileID: 21300000, guid: 6ea5843d70749d8409eed1d4377c61f9, type: 3}
   visitBackground: {fileID: 0}
   story: {fileID: 4900000, guid: e84336adad7005749b03d341e9e403dd, type: 3}
+  storyZh: {fileID: 4900000, guid: 232dcbe754500674ea5c6128ddd890a3, type: 3}

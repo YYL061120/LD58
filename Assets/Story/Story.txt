@@ -7,18 +7,25 @@
 System: Monday. Your shift starts at noon, and the coffee is still too hot to drink.
 @sfx pop
 System: Your screen flickers. A video call opens <shake>all by itself</shake>.
+@sfx hmm
 Boss: Xiaobao! Good, you're in.
 @show boss angry
+@sfx grumble
 Boss: I'll be straight with you. This company is <shake>bleeding money</shake>.
 Boss: There's a stack of unpaid accounts on your desk, and nobody is picking up for me.
+@sfx slam
 @shake
 Boss: <big>{target}</big>. By Friday, six o'clock.
+@sfx sting
 Boss: Or don't bother coming in <shake>next Monday</shake>.
 @show boss
+@sfx hmm
 Boss: Some of those files are <wave>dead money</wave>. People skip the country, numbers change hands.
 Boss: If you can <pop>prove</pop> a file is dead, report it from the file. I'll take <pop>half</pop> of it off your number.
+@sfx grumble
 Boss: Guess wrong and you've wasted my time. That's an <shake>hour</shake> off your day.
 @show boss smile
+@sfx chuckle
 Boss: But hey! Hit that number and there's a <pop>bonus</pop> in it for you. A big one. Probably.
 @show boss
 @sfx hangup
@@ -39,8 +46,10 @@ System: A call or a text takes about <pop>an hour</pop>. A home visit takes <pop
 System: The screen flickers. A video call opens <shake>all by itself</shake>. Again.
 @show boss
 Boss: Xiaobao. You sent me a report on {name}?
+@sfx hmm
 Boss: Shop shut, phone handed off, a one-way ticket in March...
 @show boss smile
+@sfx chuckle
 Boss: Ha! And you didn't waste a single drive on him. <pop>Good work.</pop>
 Boss: Like I said: half comes off your number. <pop>{cut}</pop>, gone.
 Boss: Keep your eyes open. He won't be the only ghost in that stack.
@@ -52,8 +61,10 @@ System: Your target just got smaller.
 @sfx pop
 System: The screen flickers. The boss leans close to his camera.
 @show boss
+@sfx hmm
 Boss: {name}'s number went to some stranger two months ago, and you caught it <wave>before</wave> driving across town?
 @show boss smile
+@sfx chuckle
 Boss: That's what I pay you for. Well. Almost pay you.
 Boss: <pop>{cut}</pop> off your number. Keep it up.
 @sfx hangup
@@ -62,8 +73,10 @@ Boss: <pop>{cut}</pop> off your number. Keep it up.
 @sfx pop
 System: The screen flickers. The boss is already on the line.
 @show boss
+@sfx hmm
 Boss: {name}. I read your report.
 @show boss smile
+@sfx chuckle
 Boss: You're right, that money isn't coming back. Good catch.
 Boss: I'll take <pop>{cut}</pop> off your number. Now go get me the rest.
 @sfx hangup
@@ -72,8 +85,10 @@ Boss: I'll take <pop>{cut}</pop> off your number. Now go get me the rest.
 @sfx pop
 System: The screen flickers. The boss does not look pleased.
 @show boss angry
+@sfx grumble
 Boss: A dead end? {name}? Based on <shake>what</shake>?
 Boss: People "disappear" all the time. Then they turn up at the beach with a new phone.
+@sfx sigh
 Boss: Bring me <pop>proof</pop>, or bring me the money. Not guesses.
 @sfx hangup
 System: An hour gone, and {name}'s file is still open.
@@ -81,10 +96,13 @@ System: An hour gone, and {name}'s file is still open.
 === ending_bad
 System: Friday night. The screen flickers to life. The boss's brow is furrowed, his voice calm but cold.
 @show boss angry
+@sfx hmm
 Boss: Xiaobao... let me see how you did this week.
+@sfx sigh
 Boss: Oh no... only {total}? Do you even realize what kind of situation our company is in right now?
 @sfx knock
 System: He taps the table lightly.
+@sfx grumble
 Boss: I don't need excuses. I need results. You know there are plenty of people waiting to take your seat.
 @sfx hangup
 @hide
@@ -95,8 +113,10 @@ System: The screen fades to black. Only the red blinking bill notice is left in 
 === ending_normal
 @sfx keyboard
 System: You stretch as the system uploads the weekly report. The boss pops up again, softer this time.
+@sfx hmm
 Boss: Hmm... {total}? Not bad, Xiaobao. At least the company can survive a few more days.
 @show boss smile
+@sfx chuckle
 Boss: Keep it up. Maybe next month I'll approve a little bonus for you.
 Me: A bonus? He's been saying that for a year. Still... this week wasn't too bad.
 System: You close your laptop. The office lights stay on, but the city outside is already dark.
@@ -105,6 +125,7 @@ System: You close your laptop. The office lights stay on, but the city outside i
 System: Rain falls outside the office window. "Target Achieved" flashes softly on your screen.
 @sfx success
 @show boss smile
+@sfx chuckle
 Boss: Ah, Xiaobao, you really nailed it this time! {total}!
 Boss: Looks like you've finally found your rhythm. I told you, hard work pays off.
 System: He raises his cup of coffee.

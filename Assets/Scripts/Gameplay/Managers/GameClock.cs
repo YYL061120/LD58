@@ -69,12 +69,15 @@ namespace DebtJam
 
         public static string WeekdayName(int day) => Weekdays[Mathf.Clamp(day - 1, 0, Weekdays.Length - 1)];
 
+        /// <summary>"MON" in English, "周一" in Chinese.</summary>
+        public static string ShortDay(int day) => Loc.Zh ? Loc.T(WeekdayName(day)) : WeekdayName(day).Substring(0, 3).ToUpperInvariant();
+
         /// <summary>60 -> "1h", 90 -> "1.5h", 30 -> "30m".</summary>
         public static string Hours(int minutes)
         {
-            if (minutes < 60) return minutes + "m";
-            if (minutes % 60 == 0) return (minutes / 60) + "h";
-            return (minutes / 60f).ToString("0.#") + "h";
+            if (minutes < 60) return minutes + Loc.Pick("m", "分钟");
+            if (minutes % 60 == 0) return (minutes / 60) + Loc.Pick("h", "小时");
+            return (minutes / 60f).ToString("0.#") + Loc.Pick("h", "小时");
         }
     }
 }

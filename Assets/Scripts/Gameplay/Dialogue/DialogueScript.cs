@@ -44,7 +44,8 @@ namespace DebtJam
         public static readonly string[] BgKeys = { "dorm", "house", "warehouse", "apartment", "willow", "willow_inside", "store", "exchange", "office", "screen", "desk", "black" };
         public static readonly string[] ShowKeys = { "david", "dale", "karl", "jabari", "declan", "josiah", "owner", "neighbor", "boss", "unknown", "none" };
         public static readonly string[] CallStates = { "dialing", "connected", "hungup", "noanswer" };
-        public static readonly string[] SfxKeys = { "ring", "pickup", "hangup", "unreachable", "sms", "door", "knock", "whoosh", "snap", "keyboard", "success", "fail", "cash", "stamp", "tick", "pop", "click", "coin", "unlock", "paper", "error", "select" };
+        public static readonly string[] SfxKeys = { "ring", "pickup", "hangup", "unreachable", "sms", "door", "knock", "whoosh", "snap", "keyboard", "success", "fail", "cash", "stamp", "tick", "pop", "click", "coin", "unlock", "paper", "error", "select",
+                                                            "grumble", "hmm", "chuckle", "sigh", "slam", "sting" };
 
         /// <summary>Checks the argument of a staging command; returns an error message or null.</summary>
         public static string CheckStage(string cmd, string arg)

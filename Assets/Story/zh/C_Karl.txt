@@ -1,0 +1,106 @@
+# 档案 C - Karl。个体户，40岁左右。桌上的第二份档案，也是第一份死账。
+# 他的旧手机在前合伙人 Mira 手里：Karl 三月关了店，出国了（证据：gone）。
+# 发短信就能问出来；打电话的话，要再试一次，并且好好问而不是施压。然后上报这份档案。
+# 拿到证据后再联系他，会发现号码已注销：档案就此结案，目标一分不减。
+
+@name Karl
+@owed 10000
+@unlock A
+@proof gone
+@phone 08650888581
+@fact 年龄 = 40岁左右
+@blur 职业 = 个体户（汽修）
+@blur 欠款原因 = 经营贷款，$10,000
+@blur 地址 = 待更新（无匹配记录）
+@note 多项信息缺失。先打电话或发短信确认他的身份。
+
+=== call
+@cost 60
+? gone -> call_dead
+? snapped -> call_mira_again
+System: 你拨了 Karl 的号码。
+@call noanswer
+@sfx unreachable
+System: “您拨打的电话暂时无法接通，请稍后再拨。”
+* [再试一次] 快接啊…… -> call_retry
+* [放弃] 算了。 -> call_giveup
+
+=== call_retry
+@call dialing
+@sfx ring
+@wait 1
+@call connected
+@show unknown
+System: 咔哒一声，电话通了。背景里有台电视在嗡嗡地响。
+Woman: ……喂？
+Me: 喂？我找 Karl。
+Woman: <wave>Karl。</wave>又是找他的。
+* [施压] 他欠我们 $10,000。你要是认识他，叫他还钱。 -> call_demand
+* [询问] 你知道我在哪能找到他吗？ -> call_ask
+
+=== call_demand
+@set snapped
+@shake
+Woman: 我不是他秘书，也不替他还账！
+@call hungup
+System: 她挂了。档案上什么也没添。
+
+=== call_mira_again
+@show unknown
+Woman: 又是你。
+* [施压] Karl 欠了 $10,000。总得有人负责。 -> call_demand_again
+* [道歉] 上次的事对不起。我只想知道他在哪。 -> call_ask
+
+=== call_demand_again
+Woman: 反正不是我。
+@call hungup
+System: 咔哒。毫无收获。
+
+=== call_ask
+System: 一声长叹。
+Woman: 我叫 Mira，以前跟他合伙开修车铺。他走的时候把这部手机给了我。
+Woman: 他卖了工具，关了店，<pop>三月</pop>坐飞机回国了。单程票。
+Woman: 他不会回来了。这号我也就交到合约到期为止。
+-> proof
+
+=== call_giveup
+System: 你放下听筒。毫无收获。
+
+=== sms
+@cost 60
+? gone -> sms_dead
+Me: 您好，这里是债务回收公司，关于 Karl 未还的 $10,000 经营贷款，请与我们联系。
+System: 已送达。未读。
+System: （一个小时过去了。）然后，“正在输入”的三个点闪了很久。
+Woman: 我不是 Karl。我是 Mira，他以前修车铺的合伙人。
+Woman: 他三月就关了店，坐飞机回国了。单程票。走之前把这部手机给了我。
+Woman: 他不会回来了。别再发了。
+-> proof
+
+# 能证明这份档案是死账的关键
+=== proof
+@set gone
+@fact 职业 = 汽修店（三月已关门）
+@fact 状态 = 已出国（单程票）
+@fakefact 电话 = 08650888581
+System: 店关了。手机转手了。一张出国的单程票。
+System: 那 $10,000 收不回来了，再追下去只会白白耗掉你的工时。
+System: 在电脑上打开他的档案，按下<pop>上报死账</pop>。有这样的证据，就能从目标里减掉一笔。
+
+# 拿到证据后再联系他：号码没了，档案以最糟的方式结案
+=== call_dead
+@call noanswer
+@sfx unreachable
+System: “您拨打的号码是空号。”
+-> closed
+
+=== sms_dead
+Me: Mira，关于 Karl 还有个问题……
+System: 发送失败。该号码已停用。
+-> closed
+
+=== closed
+System: Mira 把号销了。通往 Karl 的最后一条线也断了。
+@fact 电话 = 无（号码已注销）
+@sfx stamp
+@deadend

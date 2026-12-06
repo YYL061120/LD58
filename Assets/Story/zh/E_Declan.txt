@@ -1,0 +1,115 @@
+# 档案 E - Declan。陷阱。他的旧号码两个月前已经转给了一个建筑工人（证据：reassigned）。
+# 试探着打个电话或发条短信，那人就会说出来，还会给你一个地址：其实是他自己的，柳树街7号。
+# 一旦知道号码易主，就上报这份档案。开车去柳树街会浪费半天，
+# 而且档案会以死账结案，目标一分不减。
+
+@name Declan
+@owed 20000
+@unlock B
+@proof reassigned
+@phone 25043961392
+@fact 年龄 = 20多岁
+@blur 职业 = 建筑工人
+@blur 欠款原因 = 家庭移民计划贷款，$20,000
+@blur 地址 = 无记录（疑似失踪）
+@note 电话号码可用，地址缺失。打电话或发短信核实他的下落。
+
+=== call
+@cost 120
+@show unknown
+? reassigned -> call_again
+? rebuffed -> call_retry
+System: 电话通了。接电话的是个年轻男人，口音很重，语气谨慎。
+Man: 喂？哪位？
+* [直接] 我打来是为了 Declan 那笔 $20,000 的贷款，已经逾期了。 -> call_direct
+* [试探] 我们在核实 Declan 的地址。这个号码登记的是他的联系方式。你认识他吗？ -> call_probe
+
+=== call_direct
+@set rebuffed
+System: 他听起来一头雾水。
+Man: 贷款？我不认识什么 Declan。你找错人了。
+@call hungup
+System: 他挂了电话。没有得到有效信息。
+
+# 直接催过一次后再打：他记得你
+=== call_retry
+Man: 又是你？我说了，我不认识什么 Declan。
+* [直接] 有人欠我们 $20,000，他档案上留的就是这个号码。 -> call_direct_again
+* [试探] 我不是在怪你。这个号码你用多久了？ -> call_probe
+
+=== call_direct_again
+Man: 那就是你们的档案错了。再见。
+@call hungup
+
+=== call_probe
+System: 他犹豫了一下。
+Man: Declan……我不认识他。这个号码是我<pop>两个月前</pop>从电话公司办的。
+Man: 老有人打来找他。银行、房东，还有个什么亲戚。你不是第一个。
+-> number
+
+=== sms
+@cost 60
+? reassigned -> sms_again
+Me: 你好，我们在核实 Declan 的贷款信息。能帮忙确认一下他现在的地址吗？
+Man: declan是谁
+Man: 这号是2个月前电话公司给的 老有人发短信找什么declan
+-> number
+
+# 能证明这份档案是死账的关键。他给的地址是他自己的。
+=== number
+@set reassigned
+@fakefact 电话 = 25043961392
+@fact 状态 = 号码两个月前已转给他人
+Me: 能给个地址吗？方便我们更正记录。
+Man: ……北区，柳树街7号。行了，别再联系我了。
+@address 北区柳树街7号
+
+=== call_again
+Man: 又是你？我知道的都跟你说了。别再打了。
+@call hungup
+
+=== sms_again
+Me: Declan 还在柳树街那一带吗？
+System: 已读。没有回复。
+
+=== visit
+@cost 240
+@hide
+System: 暮色笼罩着北区的一片老街区。
+System: 你推开铁门，门吱呀作响。门牌上的“柳树街7号”在锈迹下已经模糊。
+@sfx knock
+System: 你敲了敲门。
+@sfx door
+@show owner
+System: 一个穿工装外套的年轻男人开了门，满脸疲惫，一脸戒备。
+Me: 你好，我们是债务回收公司的。Declan，你欠了我们不少钱，你知道吧？
+Man: 又是你们？我都说了，我不是 Declan！别再骚扰我了！
+* [坚持] 我们登记的 Declan 地址就是这里。债不会自己消失。 -> visit_insist
+* [指责他撒谎] 你是不是在替他打掩护？ -> visit_accuse
+
+=== visit_insist
+@show owner angry
+@shake
+System: 他一巴掌拍在门边的桌子上。
+Man: 要看我身份证吗？我就是个普通工人！你看，我的工资条！
+System: 他把一张皱巴巴的工资条甩到桌上。
+Man: 你们的系统根本就是错的！
+System: 你无话可说，默默离开了。
+-> visit_end
+
+=== visit_accuse
+@show owner shocked
+Man: 你们找错人了！我只是拿到了他以前的电话号码！
+@wait 1.5
+System: 有那么几秒，谁都没动。然后你反应过来了。
+@hide
+@bg willow_inside
+System: 你越过他往屋里看。工作服、摞起来的饭盒、一张窄床。找不到任何叫 Declan 的人的痕迹。
+System: 记录和现实完全对不上。
+-> visit_end
+
+=== visit_end
+@fakefact 地址 = 北区柳树街7号
+@noaddress
+System: 人不对，地址也不对。号码两个月前就换了主人，你还是开车跑了这一趟。
+@deadend

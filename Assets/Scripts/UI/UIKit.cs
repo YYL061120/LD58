@@ -80,10 +80,19 @@ namespace DebtJam.UI
             return t;
         }
 
+        static bool HasLetters(string s)
+        {
+            foreach (char c in s) if (char.IsLetter(c)) return true;
+            return false;
+        }
+
         public static void Style(TextMeshProUGUI t, string text, float size, Color color, TextAlignmentOptions align)
         {
             if (Font) t.font = Font;
-            t.text = text;
+            // fixed labels follow the language; text that code fills in later redraws itself
+            // (the dev menu is a tool for the team and stays English)
+            if (!string.IsNullOrEmpty(text) && HasLetters(text) && !t.GetComponentInParent<DevMenu>(true)) LocText.Bind(t, text);
+            else t.text = text;
             t.fontSize = size;
             t.color = color;
             t.alignment = align;

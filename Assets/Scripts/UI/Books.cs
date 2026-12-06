@@ -17,15 +17,15 @@ namespace DebtJam.UI
 
         public static string Status(CaseRuntime c) => c.outcome switch
         {
-            CaseOutcome.Collected => $"PAID {MoneyManager.Usd(c.collected)}",
-            CaseOutcome.DeadEnd => c.writtenOff ? "WRITTEN OFF" : "DEAD END",
-            _ => "OPEN"
+            CaseOutcome.Collected => Loc.F("PAID {0}", MoneyManager.Usd(c.collected)),
+            CaseOutcome.DeadEnd => Loc.T(c.writtenOff ? "WRITTEN OFF" : "DEAD END"),
+            _ => Loc.T("OPEN")
         };
 
         public static string ActionLabel(string verb, CaseRuntime c, ActionType t)
         {
             int cost = ActionExecutor.I ? ActionExecutor.I.CostOf(c, t) : 60;
-            return cost > 0 ? $"{verb} {c.displayName} (-{GameClock.Hours(cost)})" : $"{verb} {c.displayName}";
+            return cost > 0 ? Loc.F("{0} {1} (-{2})", Loc.T(verb), c.displayName, GameClock.Hours(cost)) : Loc.F("{0} {1}", Loc.T(verb), c.displayName);
         }
     }
 
@@ -78,7 +78,7 @@ namespace DebtJam.UI
             foreach (var c in CaseManager.I.Visible)
             {
                 var cc = c;
-                string number = c.HasPhone ? Fmt.Phone(c.phone) : "no number";
+                string number = c.HasPhone ? Fmt.Phone(c.phone) : Loc.T("no number");
                 string name = c.IsOpen ? c.displayName : $"<s>{c.displayName}</s>";
                 string tag = c.IsOpen ? "" : $"  <size=24><color=#{(c.outcome == CaseOutcome.Collected ? "2a7a3a" : "a02020")}>{Fmt.Status(c)}</color></size>";
                 var b = UIKit.Button(list, "Entry_" + c.id, $"{name}{tag}\n<size=32><color=#1f3a8c>{number}</color></size>", 0, y, 500, 86, () => { if (selected != cc) ui.Sfx("paper", 0.4f); selected = cc; Refresh(); }, 42, paper: true);
@@ -97,9 +97,9 @@ namespace DebtJam.UI
 
             if (selected == null)
             {
-                callButton.Label().text = "Call";
+                callButton.Label().text = Loc.T("Call");
                 callButton.SetEnabled(false);
-                reason.text = "Pick a name";
+                reason.text = Loc.T("Pick a name");
                 return;
             }
             callButton.Label().text = Fmt.ActionLabel("Call", selected, ActionType.Call);
@@ -164,7 +164,7 @@ namespace DebtJam.UI
             foreach (var c in CaseManager.I.Visible)
             {
                 var cc = c;
-                string addr = c.HasAddress ? c.address : "address unknown";
+                string addr = c.HasAddress ? Loc.T(c.address) : Loc.T("address unknown");
                 string name = c.IsOpen ? c.displayName : $"<s>{c.displayName}</s>";
                 var b = UIKit.Button(list, "Entry_" + c.id, $"{name}\n<size=30><color=#1f3a8c>{addr}</color></size>", 0, y, 540, 86, () => { if (selected != cc) ui.Sfx("paper", 0.4f); selected = cc; Refresh(); }, 42, paper: true);
                 BookAnim.Entry(b, c, 540);
@@ -186,11 +186,11 @@ namespace DebtJam.UI
             }
             var c2 = selected;
             var addressFact = c2.GetFact("Address");
-            string addrLine = c2.HasAddress ? c2.address
-                : addressFact != null ? $"<color=#8a8a95><i>{addressFact.value} (unverified)</i></color>" : "<color=#8a8a95>unknown</color>";
+            string addrLine = c2.HasAddress ? Loc.T(c2.address)
+                : addressFact != null ? $"<color=#8a8a95><i>{Loc.T(addressFact.value)} {Loc.T("(unverified)")}</i></color>" : $"<color=#8a8a95>{Loc.T("unknown")}</color>";
             detail.text = $"<size=46>{c2.displayName}</size>\n" +
-                          $"<color=#55556a>Address</color>\n{addrLine}\n\n" +
-                          $"<color=#55556a>Owes</color> {MoneyManager.Usd(c2.owed)}    <color=#55556a>Status</color> {Fmt.Status(c2)}";
+                          $"<color=#55556a>{Loc.T("Address")}</color>\n{addrLine}\n\n" +
+                          $"<color=#55556a>{Loc.T("Owes")}</color> {MoneyManager.Usd(c2.owed)}    <color=#55556a>{Loc.T("Status")}</color> {Fmt.Status(c2)}";
             driveButton.Label().text = Fmt.ActionLabel("Drive to", c2, ActionType.Visit);
             bool ok = ActionExecutor.I.CanStart(c2, ActionType.Visit, out var why);
             driveButton.SetEnabled(ok);

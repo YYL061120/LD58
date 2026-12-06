@@ -1,0 +1,108 @@
+# 档案 A - David。一个替朋友担保借钱的大学生。
+# 安抚他，第一次打电话或发短信就能收回全额 $3,000。逼他，他会慌得挂断；
+# 下一次打电话或发短信才付钱（白丢一小时）。上门只能收回 $2,000。
+
+@name David
+@owed 3000
+@phone 2137160915
+@address 大学宿舍
+@fact 年龄 = 20
+@fact 职业 = 大学生
+@blur 欠款原因 = 个人贷款，$3,000
+@note 应该挺好办。打电话、发短信或上门都行。
+
+=== call
+@cost 60
+? spooked -> call_spooked
+Me: 你好，David先生。
+System: （他的声音在发抖。）
+David: 喂？你……你是谁？
+* [强硬] 这里是债务回收公司。你必须马上还款。 -> panic_firm
+* [礼貌] 我打来是想说一下你那笔$3,000的账单。好像有点问题，想跟你确认一下。 -> panic_polite
+
+=== sms
+@cost 60
+? spooked -> sms_spooked
+Me: 你好，David先生。是关于你在我们这儿的账。
+David: 你谁？？
+* [强硬] 债务回收公司。你必须马上还款。 -> panic_firm
+* [礼貌] 是关于你那笔$3,000的账单。好像有点问题，想跟你确认一下。 -> panic_polite
+
+=== panic_firm
+@set pressured
+-> panic
+
+=== panic_polite
+@set kind
+-> panic
+
+=== panic
+David: 那不是我借的钱！我只是帮朋友签了个字。我哪知道会变成这样！
+@fact 欠款原因 = 替朋友担保了一笔$3,000的贷款
+David: 他说他只是要钱买几样贵礼物，好追他喜欢的女生。
+David: 结果那女生收了礼物就消失了，我朋友……之后再也没回学校。
+David: 求你了，放过我吧！我发誓再也不干这种事了！
+* [施压] 你今天就得还。不然我可能得亲自“拜访”你，好好聊聊。 -> spooked
+* [安抚] 谁都有难的时候。把钱还上，我们就不再打扰你。说不定还能帮你找找你朋友。 -> pay_calm
+
+# 逼得太急太狠：他会挂断，下次联系时才付钱
+=== spooked
+@set spooked
+@shake
+David: <shake>不、不、不……</shake>我现在应付不了。真的不行！
+System: 电话断了。逼得太急了。
+System: 他是害怕，不是赖账。晚点再试，语气放软些。
+
+=== call_spooked
+System: 响了两声。他接了，声音很轻。
+David: 对不起，刚才挂了你电话。我跟爸妈说了。
+David: 他们借钱给我。我现在就转过去。
+-> collect
+
+=== sms_spooked
+Me: David，又是我。别有压力，我们把这事解决了就好。
+David: 刚才对不起 我慌了
+David: 我爸妈借我钱了 现在就转
+-> collect
+
+=== pay_calm
+David: 我……我明白了。谢谢你。我马上给你们公司打电话。
+-> collect
+
+=== collect
+@collect 3000
+System: 不到一小时，David就把$3,000全额转了过来。
+
+=== visit
+@cost 240
+System: 你按档案上的地址，找到了David的大学宿舍。
+System: 一栋破旧的宿舍楼。墙上的旧社团海报正在剥落。
+@sfx knock
+@wait 0.6
+@sfx door
+@show david
+System: 你按了门铃。一个瘦瘦的年轻人开了门，眼皮因为熬夜耷拉着。
+David: 你、你……你是来催债的吧？
+* [直接] 对。欠的钱你得还。 -> visit_direct
+* [温和] 我只是来了解一下情况。 -> visit_gentle
+
+=== visit_direct
+@set pressured
+@shake
+System: 他一哆嗦，抓紧了门框。
+-> visit_story
+
+=== visit_gentle
+@set kind
+@show david relieved
+System: 他的肩膀稍稍放松，让你进了走廊。
+-> visit_story
+
+=== visit_story
+David: 那笔贷款……是Chris骗我签的。他说急用。
+David: 他全花在给女生买礼物上了，还买了张新显卡。然后就退学消失了。
+@fact 欠款原因 = 替朋友Chris担保了一笔$3,000的贷款
+@fact 朋友 = Chris（已退学，下落不明）
+David: 我就剩这么多了。两千块。你要就拿走吧。
+@collect 2000
+System: 你带着$2,000离开。剩下的$1,000跟着Chris一起跑了。

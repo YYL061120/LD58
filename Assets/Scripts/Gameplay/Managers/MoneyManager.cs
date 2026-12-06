@@ -57,8 +57,8 @@ namespace DebtJam
             totalCollected >= normalThreshold ? "ending_normal" : "ending_bad";
 
         public string EndingTitle() =>
-            totalCollected >= Target ? "Target reached" :
-            totalCollected >= normalThreshold ? "Surviving, barely" : "On the verge of being fired";
+            Loc.T(totalCollected >= Target ? "Target reached" :
+            totalCollected >= normalThreshold ? "Surviving, barely" : "On the verge of being fired");
 
         public static string Usd(int v) => "$" + v.ToString("n0", System.Globalization.CultureInfo.InvariantCulture);
     }

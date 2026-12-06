@@ -85,7 +85,7 @@ and Tools > Debtline > Check Story Files reports a key it doesn't know.
 | `@show dale` / `@show dale angry` | Show a character. In a visit this is the standing figure over the scene; in a call it is the portrait in the phone frame. The second word picks a pose (`angry`, `relieved`, `shocked`, `smile`...) and falls back to the plain figure if that pose has no art. Keys: `david`, `dale`, `karl`, `jabari`, `declan`, `josiah`, `owner`, `neighbor`, `boss`, `unknown`, `none`. |
 | `@hide` | Take the character away (they leave, the door shuts...). |
 | `@call dialing` | Phone status in a call: `dialing`, `connected`, `hungup`, `noanswer`. A call starts dialing and switches to connected by itself at the first line someone else says. |
-| `@sfx door` | Play a sound: `ring`, `pickup`, `hangup`, `unreachable`, `sms`, `door`, `knock`, `whoosh`, `snap`, `keyboard`, `success`, `fail`, `cash`, `stamp`, `tick`, `pop`, `click`, `coin`, `unlock`, `paper`, `error`, `select`. |
+| `@sfx door` | Play a sound: `ring`, `pickup`, `hangup`, `unreachable`, `sms`, `door`, `knock`, `whoosh`, `snap`, `keyboard`, `success`, `fail`, `cash`, `stamp`, `tick`, `pop`, `click`, `coin`, `unlock`, `paper`, `error`, `select`. The boss's moods on a video call: `grumble` (annoyed growl), `hmm` (curious hum), `chuckle` (pleased laugh), `sigh` (fed up), `slam` (fist on the desk), `sting` (a low, threatening stab). |
 | `@shake` | Shake the screen once (slammed table, shouting). |
 | `@wait 0.6` | Pause for that many seconds before the next line. |
 
@@ -158,3 +158,20 @@ Karl: ...
 === call_again
 System: It rings out again. Nobody answers.
 ```
+
+## Chinese (中文)
+
+The game runs in English or Chinese. The ENG in the computer's taskbar switches it, and so does ENG / 中文 in the
+bottom-left corner of the title screen. On first launch the game follows the browser's language.
+
+- Every story file has a Chinese twin in `zh/` with the same name. The game always runs the English file; the Chinese
+  file only supplies the words. Each line that carries text (dialogue, choices, `@note`, `@fact` / `@blur` /
+  `@fakefact`, `@address`) is paired with the line in the same place in the Chinese file, node by node.
+- So in the Chinese file, keep every `=== node`, every jump and every choice target exactly as in English. Keep the
+  speaker word in English (`Boss:`, `Me:`), followed by an ASCII colon and a space; `zh/UI.txt` translates speaker names.
+- Staging and logic commands (`@sfx`, `@show`, `@set`, `@collect`...) are read from the English file only. They can
+  be added or moved there without touching the Chinese file.
+- Interface text lives in `zh/UI.txt`, one `English = 中文` pair per line.
+- Check Story Files reports any node whose text lines don't line up. That node then shows in English.
+- The Chinese font holds only the characters the game uses. Set Up Gameplay Scene rebuilds it from everything in
+  `zh/` (Tools > Debtline > Rebuild Chinese Font does just that step).

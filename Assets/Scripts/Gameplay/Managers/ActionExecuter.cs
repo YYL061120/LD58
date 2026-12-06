@@ -40,18 +40,18 @@ namespace DebtJam
         public bool CanStart(CaseRuntime rt, ActionType t, out string reason)
         {
             reason = null;
-            if (rt == null) { reason = "Pick a file first"; return false; }
-            if (!rt.visible) { reason = "This file isn't on your desk yet"; return false; }
-            if (!rt.IsOpen) { reason = rt.outcome == CaseOutcome.Collected ? "Case closed: paid" : "Case closed: dead end"; return false; }
-            if (t != ActionType.Visit && !rt.HasPhone) { reason = "No phone number on file"; return false; }
-            if (t == ActionType.Visit && !rt.HasAddress) { reason = "No valid address on file"; return false; }
-            if (!rt.script.HasNode(EntryNode(t))) { reason = "Nothing to try here"; return false; }
+            if (rt == null) { reason = Loc.T("Pick a file first"); return false; }
+            if (!rt.visible) { reason = Loc.T("This file isn't on your desk yet"); return false; }
+            if (!rt.IsOpen) { reason = Loc.T(rt.outcome == CaseOutcome.Collected ? "Case closed: paid" : "Case closed: dead end"); return false; }
+            if (t != ActionType.Visit && !rt.HasPhone) { reason = Loc.T("No phone number on file"); return false; }
+            if (t == ActionType.Visit && !rt.HasAddress) { reason = Loc.T("No valid address on file"); return false; }
+            if (!rt.script.HasNode(EntryNode(t))) { reason = Loc.T("Nothing to try here"); return false; }
 
             int cost = CostOf(rt, t);
             var clock = GameClock.I;
             if (clock && !clock.CanAfford(cost))
             {
-                reason = $"Not enough time today (needs {GameClock.Hours(cost)}, {GameClock.Hours(clock.minutesLeftToday)} left)";
+                reason = Loc.F("Not enough time today (needs {0}, {1} left)", GameClock.Hours(cost), GameClock.Hours(clock.minutesLeftToday));
                 return false;
             }
             return true;

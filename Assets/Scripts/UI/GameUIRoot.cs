@@ -244,5 +244,25 @@ namespace DebtJam.UI
         }
 
         public void StopMusic() { if (music) music.Stop(); }
+
+        /// <summary>Fades the music out and stops it (the boss's video call plays over silence).</summary>
+        public void FadeOutMusic(float seconds)
+        {
+            if (!music || !music.isPlaying) return;
+            StopCoroutine(nameof(FadeOutRoutine));
+            StartCoroutine(nameof(FadeOutRoutine), seconds);
+        }
+
+        System.Collections.IEnumerator FadeOutRoutine(float seconds)
+        {
+            float from = music.volume;
+            for (float t = 0; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                music.volume = from * (1 - t / seconds);
+                yield return null;
+            }
+            music.Stop();
+            music.volume = musicVolume;
+        }
     }
 }

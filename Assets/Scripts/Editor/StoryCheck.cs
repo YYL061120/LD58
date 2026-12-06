@@ -34,6 +34,26 @@ namespace DebtJam.EditorTools
             public HashSet<string> flags;
         }
 
+        /// <summary>
+        /// Each story's Chinese twin in Assets/Story/zh must line up with it, text line for text line. A node that
+        /// doesn't stays English in the game; that is a warning, not an error, so a half-done translation still builds.
+        /// </summary>
+        static void CheckChinese(Dictionary<string, DialogueScript> scripts, List<string> report)
+        {
+            int pairs = 0;
+            var problems = new List<string>();
+            foreach (var kv in scripts)
+            {
+                string path = $"{StoryDir}/zh/{kv.Key}.txt";
+                if (!File.Exists(path)) { problems.Add($"{kv.Key}: no Chinese file at {path}"); continue; }
+                var cn = DialogueScript.Parse(File.ReadAllText(path), "zh/" + kv.Key);
+                Loc.Pair(kv.Value, cn, (en, zh) => pairs++, problems);
+            }
+            if (!File.Exists(StoryDir + "/zh/UI.txt")) problems.Add("no interface table at " + StoryDir + "/zh/UI.txt");
+            foreach (var p in problems) report.Add("warning: zh: " + p);
+            report.Add($"zh: {pairs} story texts paired, {problems.Count} problem(s)");
+        }
+
         [MenuItem("Tools/Debtline/Check Story Files")]
         public static void RunMenu() => Run();
 
@@ -115,6 +135,7 @@ namespace DebtJam.EditorTools
             CheckDavid(scripts, errors, report);
             CheckAssets(errors);
 
+            CheckChinese(scripts, report);
             foreach (var r in report) Debug.Log("[StoryCheck] " + r);
             foreach (var e in errors) Debug.LogError("[StoryCheck] " + e);
             Debug.Log(errors.Count == 0

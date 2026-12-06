@@ -65,7 +65,8 @@ namespace DebtJam.UI
 
         // ending
         GameObject endingRoot;
-        Image endingArt;
+        Image endingArt, endingShade;
+        CanvasGroup endingPanel;
         TextMeshProUGUI endingTitle, endingBody;
         RectTransform endingButtons;
 
@@ -117,12 +118,12 @@ namespace DebtJam.UI
             {
                 var tile = UIKit.Img(dayRow, "Day" + d, null, x0 + (d - 1) * (w + gap), 0, w, 78,
                                      d == day ? UIKit.Gold : d < day ? new Color(0.22f, 0.22f, 0.27f) : new Color(0.12f, 0.12f, 0.16f));
-                UIKit.Text(tile.transform, "T", GameClock.WeekdayName(d).Substring(0, 3).ToUpperInvariant(), 0, 0, w, 78, 38,
+                UIKit.Text(tile.transform, "T", GameClock.ShortDay(d), 0, 0, w, 78, 38,
                            d == day ? UIKit.Ink : d < day ? new Color(0.5f, 0.5f, 0.56f) : new Color(0.75f, 0.75f, 0.82f), TextAlignmentOptions.Center);
                 tile.gameObject.AddComponent<CanvasGroup>().alpha = 0;
                 tiles.Add((tile.rectTransform, d));
             }
-            yield return CardRoutine(GameClock.WeekdayName(day), sub, 0, false, () => Juice.Run(DayTiles(tiles, day)));
+            yield return CardRoutine(Loc.T(GameClock.WeekdayName(day)), sub, 0, false, () => Juice.Run(DayTiles(tiles, day)));
         }
 
         IEnumerator DayTiles(List<(RectTransform rt, int d)> tiles, int day)
@@ -293,7 +294,7 @@ namespace DebtJam.UI
             if (!car.sprite)
             {
                 ui.Sfx("whoosh");
-                yield return Card("Driving...", destination, 1.8f, fadeOut: false);
+                yield return Card(Loc.T("Driving..."), Loc.T(destination), 1.8f, fadeOut: false);
                 yield break;
             }
             driveRoot.gameObject.SetActive(true);
@@ -302,7 +303,7 @@ namespace DebtJam.UI
             driveText.enabled = false;
             foreach (var d in driveDots) d.enabled = false;
             UIKit.Clear(puffRoot);
-            driveTo.text = string.IsNullOrEmpty(destination) ? "" : "to " + destination;
+            driveTo.text = string.IsNullOrEmpty(destination) ? "" : Loc.F("to {0}", Loc.T(destination));
             driveTo.alpha = 0;
             var carRt = car.rectTransform;
             PlaceArt(carRt, CarFrom, CarTop, CarW, CarH);
@@ -650,8 +651,9 @@ namespace DebtJam.UI
             endingRoot = end.gameObject;
             endingArt = UIKit.FullImg(end.transform, "Art", null, new Color(1, 1, 1, 0));
             endingArt.preserveAspect = true;
-            UIKit.FullImg(end.transform, "Shade", GameArt.UI("vignette"), GameArt.UI("vignette") ? new Color(1, 1, 1, 0.9f) : new Color(0, 0, 0, 0.35f));
+            endingShade = UIKit.FullImg(end.transform, "Shade", GameArt.UI("vignette"), GameArt.UI("vignette") ? new Color(1, 1, 1, 0) : new Color(0, 0, 0, 0));
             var panel = UIKit.Img(end.transform, "Panel", null, 180, 200, 1080, 660, new Color(0.04f, 0.04f, 0.07f, 0.88f));
+            endingPanel = panel.gameObject.AddComponent<CanvasGroup>();
             GameArt.Skin(panel, "panel_dark", new Color(1, 1, 1, 0.94f));
             endingTitle = UIKit.Text(end.transform, "Title", "", 0, 70, GameUIRoot.W, 120, 88, Color.white, TextAlignmentOptions.Center);
             endingBody = UIKit.Text(panel.transform, "Body", "", 50, 36, 980, 590, 34, new Color(0.88f, 0.88f, 0.92f));
@@ -682,25 +684,41 @@ namespace DebtJam.UI
             UIKit.Place(endingBody.rectTransform, 50, 34, 980, h - 56);
             var art = GameArt.Scene(endingNode);
             endingArt.sprite = art;
-            endingArt.color = art ? new Color(1, 1, 1, 0) : new Color(0, 0, 0, 0);
+            endingArt.color = art ? Color.white : new Color(0, 0, 0, 0);
+            var sc = endingShade.color; sc.a = 0; endingShade.color = sc;
+            endingPanel.alpha = 0;
+            endingTitle.alpha = 0;
+            endingButtons.gameObject.SetActive(false);
             endingRoot.transform.SetAsLastSibling();
             endingRoot.SetActive(true);
             StartCoroutine(EndingIn(art));
         }
 
+        /// <summary>
+        /// Comes straight out of the boss's last line (the talk ends on black): the picture alone first, at full
+        /// brightness, with the title; then it dims a little and the week's summary slides up over it.
+        /// </summary>
         IEnumerator EndingIn(Sprite art)
         {
             var cg = endingRoot.GetComponent<CanvasGroup>() ?? endingRoot.AddComponent<CanvasGroup>();
             cg.alpha = 0;
-            yield return Fade(cg, 0, 1, 0.6f);
             if (art)
             {
-                endingArt.transform.localScale = Vector3.one * 1.08f;
-                Juice.Fade(endingArt, 0.75f, 1.2f);
-                Juice.Scale(endingArt.transform, 1f, 6f, Ease.OutCubic);
+                endingArt.transform.localScale = Vector3.one * 1.06f;
+                Juice.Scale(endingArt.transform, 1f, 9f, Ease.OutCubic);
             }
+            yield return Fade(cg, 0, 1, 1.0f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            endingTitle.alpha = 1;
             Juice.PopIn(endingTitle.transform, 0.6f, 0.5f);
             ui.Sfx("stamp", 0.7f);
+            // let the picture be seen; a click or a key moves on
+            for (float t = 0; t < 2.6f && !ClickedOrKey(); t += Time.unscaledDeltaTime) yield return null;
+            if (art) Juice.Fade(endingArt, 0.6f, 0.8f);
+            Juice.Fade(endingShade, endingShade.sprite ? 0.8f : 0.35f, 0.8f);
+            var panelRt = (RectTransform)endingPanel.transform;
+            Juice.SlideIn(panelRt, new Vector2(0, 60), 0.5f, Ease.OutCubic);
+            yield return Fade(endingPanel, 0, 1, 0.4f);
             endingBody.ForceMeshUpdate();
             int lines = endingBody.textInfo.lineCount;
             endingBody.maxVisibleLines = 0;
@@ -711,6 +729,7 @@ namespace DebtJam.UI
                 yield return new WaitForSecondsRealtime(0.12f);
             }
             endingBody.maxVisibleLines = 99999;
+            endingButtons.gameObject.SetActive(true);
             Juice.SlideIn(endingButtons, new Vector2(0, -140), 0.45f, Ease.OutBackSoft);
         }
 
@@ -800,7 +819,7 @@ namespace DebtJam.UI
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame && !endingRoot.activeSelf && !DevMenu.Blocking && !SnakeGame.Blocking)
+            if (kb != null && kb.escapeKey.wasPressedThisFrame && !endingRoot.activeSelf && !DevMenu.Blocking && !SnakeGame.Blocking && !TitleView.Blocking)
             {
                 if (confirmRoot.activeSelf) CloseConfirm(false);
                 else TogglePause();

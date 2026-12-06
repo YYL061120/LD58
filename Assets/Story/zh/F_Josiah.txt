@@ -1,0 +1,135 @@
+# 档案 F - Josiah。自称是开店的老板，其实通过黑市兑换所倒腾钱。
+# 看着像死账（档案上的店几个月前就关了），其实不是：上报他会被驳回。
+# 第一通电话他会说漏嘴提到“兑换所”：追问他，他就会说出 Khalid 兑换所。发短信也能问到。
+# 转账永远行不通（账户被冻结）。在兑换所冷静地谈能拿到全额 $30,000；威胁只能拿到 $20,000。
+
+@name Josiah
+@owed 30000
+@unlock B
+@phone 99869197347
+@address Josiah 的商店
+@fact 年龄 = 40多岁
+@blur 职业 = 店老板
+@blur 欠款原因 = 货物纠纷，$30,000
+@note 档案看着很完整。打电话、发短信或上门都行。
+
+=== call
+@cost 120
+? exchange -> call_known
+? heard -> call_second
+@set heard
+System: 接电话的是一个低沉的男声。很镇定，口音很重。
+Josiah: 啊，又是你们公司？那笔债我已经还了。我现在不在城里。
+Me: 你能提供收据，或者交易记录吗？
+System: 他停顿了几秒。
+Josiah: 我的人……会把钱放在<pop>兑换所</pop>。你不用担心。
+@blur 职业 = 店老板？（提到了“兑换所”）
+* [追问] 什么兑换所？你的档案里根本没有什么兑换所。 -> call_confront
+* [不追问] 好吧。我们等着。 -> call_letgo
+
+=== call_letgo
+Josiah: 很好。耐心是一种美德。
+System: “兑换所。”他的档案里可没有这个。下次值得问问。
+
+=== call_second
+System: 你重新拨了过去。这次他语气更冲，也更警惕。
+Josiah: 怎么，你们的人已经到了？
+* [顺着说] 对。我们正在跟兑换所那边对接。 -> call_play
+* [追问] 你提到过一个兑换所。你其实就在那儿吧？ -> call_confront
+
+=== call_play
+System: 他轻笑了一声，但听起来并不信。
+-> call_reveal
+
+=== call_confront
+System: 他慢慢吐了口气。
+-> call_reveal
+
+=== call_reveal
+Josiah: 行吧。我不想再惹麻烦。我在东区的 Khalid 兑换所。那地方你知道。
+@address 东区 Khalid 兑换所
+@set exchange
+
+=== call_known
+Josiah: 又是你。我已经告诉过你去哪儿找我了。
+* {!online_failed} [线上] 你就不能直接转账吗？我现在就在我们系统里给你处理。 -> online
+* [确认一下] 只是确认一下你还在那儿。 -> call_checkin
+
+=== call_checkin
+Josiah: 我哪儿也不去。来拿吧。
+
+=== sms
+@cost 60
+? exchange -> sms_known
+Me: 你好，请确认你那笔 $30,000 欠款的结清情况。
+Josiah: 钱我已经打过去了。别再烦我。
+Me: 请告诉我们你是通过什么渠道付的款，方便我们核实。
+Josiah: 老地方，Khalid 兑换所。你很快就能拿到。
+System: Khalid 兑换所。记录显示它在东区。
+@address 东区 Khalid 兑换所
+@set exchange
+
+=== sms_known
+Me: 关于那 $30,000，我们还是什么都没收到。
+Josiah: 我告诉过你在哪儿了。自己去拿。
+* {!online_failed} [线上] 直接转账给我吧。我这边来处理。 -> online
+* [算了] 明白了。 -> end
+
+# 远程转账永远行不通：钱只在兑换所。
+=== online
+Josiah: 行。发你的请求吧。我的人会处理的。
+System: 你打开付款系统，发起了一笔远程转账。
+@sfx keyboard
+System: 交易处理中……
+@wait 0.8
+@sfx fail
+System: 失败。账户已冻结。
+System: 付款方使用了非法付款渠道。交易作废。
+@fact 付款渠道 = 非法（账户已冻结）
+@set online_failed
+System: 钱在 Khalid 兑换所。你得亲自去一趟。
+
+=== visit
+@cost 240
+? exchange -> visit_exchange
+@hide
+System: 你开车来到档案上登记的那家店。
+System: 店里一片死寂。卷帘门拉下一半，货架上全是灰尘和破纸箱。
+@show neighbor
+System: 一个靠在隔壁门口的邻居冲你摇了摇头。
+Neighbor: 那家店关了好几个月了。老板早就没影了。
+Neighbor: 怪的是，他的车还在。我时不时在东区看到。
+@fakefact 地址 = Josiah 的商店（已关门数月）
+@noaddress
+System: 这里没人。不过档案上还有他的电话号码。
+
+=== visit_exchange
+@bg exchange
+@hide
+System: 你开车到了东区，进了黑市街区。
+System: 灯光昏暗。空气里满是香料和机油的味道。
+@show josiah
+System: 柜台后面坐着 Josiah，神情平静，好像早就料到你会来。
+Josiah: 来得挺快。我正打算自己给你打电话。
+* [冷静谈判] 我们只要钱，不想惹麻烦。 -> ex_calm
+* [威胁] 公司要的是结果，不是借口。 -> ex_threat
+
+=== ex_calm
+System: 他打量了你一会儿，然后点了点头。
+System: Josiah 叹了口气，从柜台下面拿出一大沓现金。
+@sfx cash
+Josiah: 我谁也不欠。我只是被人利用了。拿去吧。
+@fact 职业 = 黑市商人（自称店老板）
+@collect 30000
+System: 全额 $30,000，在柜台上一张张点清。
+
+=== ex_threat
+@shake
+System: 他眯起眼睛。门口的两个男人不说话了。
+Josiah: 结果？这就是你要的结果。
+System: 他慢慢地数着钱，离全额还差一大截就停了手。
+@sfx cash
+Josiah: 两万。威胁是要加钱的。告诉你老板，剩下的算是给你们的<wave>教训</wave>。
+@fact 职业 = 黑市商人（自称店老板）
+@collect 20000
+System: $20,000。另外 $10,000 留在了柜台他那一边。

@@ -15,7 +15,13 @@ namespace DebtJam.UI
         bool started;
         RectTransform logo, button;
         Image buttonGlow, flash;
-        TextMeshProUGUI hint;
+        TextMeshProUGUI hint, lang;
+        RectTransform credits, creditsPanel;
+        bool CreditsOpen => credits && credits.gameObject.activeSelf;
+        static bool creditsShown;
+        static int creditsClosedFrame = -10;
+        /// <summary>The credits are open, or closed this frame: Esc belongs to them, not to the pause menu.</summary>
+        public static bool Blocking => creditsShown || Time.frameCount - creditsClosedFrame <= 1;
 
         public void Build(GameUIRoot root)
         {
@@ -43,9 +49,73 @@ namespace DebtJam.UI
             var hot = UIKit.Hotspot(transform, "Hot_Start", 285, 588, 855, 186, hover.gameObject, Begin);
             hot.gameObject.AddComponent<HoverScale>().target = button;
 
-            hint = UIKit.Text(transform, "Hint", "click START or press Enter", 0, 800, GameUIRoot.W, 50, 30, new Color(1, 1, 1, 0.6f), TextAlignmentOptions.Center);
+            hint = UIKit.Text(transform, "Hint", "click START or press Enter", 0, 790, GameUIRoot.W, 50, 30, new Color(1, 1, 1, 0.6f), TextAlignmentOptions.Center);
+            // a smaller button under START
+            var cb = UIKit.Skin(UIKit.Button(transform, "Credits", "CREDITS", (GameUIRoot.W - 240) / 2, 858, 240, 60, OpenCredits, 30));
+            cb.gameObject.AddComponent<HoverScale>().target = (RectTransform)cb.transform;
             UIKit.Text(transform, "Credit", "Ludum Dare 58 - remake build", 0, 1030, GameUIRoot.W - 24, 40, 24, new Color(1, 1, 1, 0.6f), TextAlignmentOptions.MidlineRight);
+            // the language switch; in the game it is the "ENG" in the computer's taskbar
+            var langBtn = UIKit.Button(transform, "Lang", "", 20, 1018, 220, 52, () => { Loc.SetZh(!Loc.Zh); ui.Sfx("click", 0.7f); ShowLanguage(); }, 28);
+            lang = langBtn.Label();
+            ShowLanguage();
+            BuildCredits();
             flash = UIKit.FullImg(transform, "Flash", null, new Color(1, 1, 1, 0));
+        }
+
+        void ShowLanguage() =>
+            lang.text = Loc.Zh ? "<color=#8a8a95>ENG</color>  /  <color=#ffd35a>中文</color>" : "<color=#ffd35a>ENG</color>  /  <color=#8a8a95>中文</color>";
+
+        // ---------------- credits ----------------
+        void BuildCredits()
+        {
+            credits = UIKit.Fill(transform, "CreditsRoot");
+            var shade = UIKit.FullImg(credits, "Shade", null, new Color(0, 0, 0, 0.78f), raycast: true);
+            shade.gameObject.AddComponent<ClickRelay>().onClick = CloseCredits;
+            const float w = 900, h = 800;
+            creditsPanel = UIKit.Rect(credits, "Panel", (GameUIRoot.W - w) / 2, 120, w, h);
+            var bg = UIKit.Img(creditsPanel, "Bg", null, 0, 0, w, h, UIKit.Panel, raycast: true);
+            GameArt.Skin(bg, "panel_dark");
+            Juice.Center(creditsPanel);
+
+            var gold = UIKit.Gold;
+            var dim = new Color(0.62f, 0.62f, 0.7f);
+            UIKit.Text(creditsPanel, "Title", "CREDITS", 0, 40, w, 90, 76, gold, TextAlignmentOptions.Center);
+            UIKit.Text(creditsPanel, "Sub", "DEBTLINE  -  a Ludum Dare 58 game, remade", 0, 130, w, 44, 28, dim, TextAlignmentOptions.Center);
+            float y = 196;
+            Role("GAME DESIGN", "the four of us");
+            Role("ART", "two artists");
+            Role("PROGRAMMING", "two programmers");
+            UIKit.Img(creditsPanel, "Rule", null, 80, y + 6, w - 160, 3, new Color(1, 1, 1, 0.15f));
+            UIKit.Text(creditsPanel, "AI", "Art and programming were both made with AI assistance.", 60, y + 24, w - 120, 56, 28, dim, TextAlignmentOptions.Center);
+            UIKit.Text(creditsPanel, "Dev", "Developer mode: in the game, press F1 (or the ` key) to jump to any scene or conversation.", 60, y + 90, w - 120, 84, 26, new Color(0.5f, 0.75f, 0.85f), TextAlignmentOptions.Center);
+            UIKit.Skin(UIKit.Button(creditsPanel, "Back", "BACK", (w - 220) / 2, h - 92, 220, 60, CloseCredits, 30));
+            credits.gameObject.SetActive(false);
+
+            void Role(string role, string who)
+            {
+                UIKit.Text(creditsPanel, "Role", role, 0, y, w, 40, 30, dim, TextAlignmentOptions.Center);
+                UIKit.Text(creditsPanel, "Who", who, 0, y + 38, w, 56, 44, Color.white, TextAlignmentOptions.Center);
+                y += 108;
+            }
+        }
+
+        void OpenCredits()
+        {
+            if (started || CreditsOpen) return;
+            ui.Sfx("paper", 0.6f);
+            credits.gameObject.SetActive(true);
+            creditsShown = true;
+            creditsPanel.localScale = Vector3.one * 0.85f;
+            Juice.Scale(creditsPanel, 1f, 0.3f, Ease.OutBack);
+        }
+
+        void CloseCredits()
+        {
+            if (!CreditsOpen) return;
+            ui.Sfx("click", 0.6f);
+            credits.gameObject.SetActive(false);
+            creditsShown = false;
+            creditsClosedFrame = Time.frameCount;
         }
 
         public void Show(Action start)
@@ -78,12 +148,17 @@ namespace DebtJam.UI
             buttonGlow.color = new Color(1f, 0.95f, 0.6f, 0.12f + 0.12f * Mathf.Sin(t * 3f));
             hint.alpha = Mathf.Min(1, hint.alpha + Time.unscaledDeltaTime) * (0.45f + 0.25f * Mathf.Sin(t * 2.4f));
             var kb = Keyboard.current;
+            if (CreditsOpen)
+            {
+                if (kb != null && !DevMenu.Blocking && (kb.escapeKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) CloseCredits();
+                return;
+            }
             if (kb != null && !DevMenu.Blocking && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) Begin();
         }
 
         void Begin()
         {
-            if (started) return;
+            if (started || CreditsOpen) return;
             started = true;
             StartCoroutine(BeginRoutine());
         }

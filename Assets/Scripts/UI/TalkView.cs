@@ -42,6 +42,7 @@ namespace DebtJam.UI
         // scene
         RectTransform bgRoot;
         Image bgBack, bgFront, figure, figureGhost, photo, photoFrame, dim, fader, flash;
+        GameObject taskbarZh;
         Image sceneFigure, sceneGhost, sceneFg;           // standing figure over the full-screen scene, and what stands in front of it
         Image videoFg;
         // boss scenes: a video call window on the computer screen
@@ -101,6 +102,12 @@ namespace DebtJam.UI
             bgRoot = UIKit.Fill(transform, "Scene");
             bgBack = UIKit.FullImg(bgRoot, "BgBack", null, Color.black);
             bgFront = UIKit.FullImg(bgRoot, "BgFront", null, new Color(1, 1, 1, 0));
+            // the computer screen's taskbar says ENG; in Chinese it says 中文, as on the desktop (see ComputerView)
+            var zh = UIKit.Img(bgRoot, "LangZh", null, 1116, 996, 124, 68, new Color32(123, 125, 125, 255));
+            UIKit.Text(zh.transform, "T", "中文", 0, -2, 124, 68, 46, Color.white, TextAlignmentOptions.Center);
+            taskbarZh = zh.gameObject;
+            taskbarZh.SetActive(false);
+            Loc.Changed += ShowTaskbarLanguage;
 
             sceneGhost = UIKit.FullImg(transform, "FigureGhost", null, new Color(1, 1, 1, 0));
             sceneFigure = UIKit.FullImg(transform, "Figure", null, new Color(1, 1, 1, 0));
@@ -393,10 +400,10 @@ namespace DebtJam.UI
             // header
             bool call = s.mode == TalkMode.Call;
             headerRoot.gameObject.SetActive(s.mode != TalkMode.Story && !string.IsNullOrEmpty(s.title));
-            headerChipText.text = call ? "CALL" : "VISIT";
+            headerChipText.text = Loc.T(call ? "CALL" : "VISIT");
             headerChip.color = call ? new Color(0.2f, 0.55f, 0.32f) : new Color(0.24f, 0.32f, 0.68f);
             headerTitle.text = (s.title ?? "").ToUpperInvariant();
-            headerSub.text = s.subtitle ?? "";
+            headerSub.text = Loc.T(s.subtitle ?? "");
 
             // scene
             var bg = GameArt.Scene(s.sceneKey) ?? s.background;
@@ -424,6 +431,7 @@ namespace DebtJam.UI
                 bgKey = "screen";
                 ui.Ambience(null);
             }
+            ShowTaskbarLanguage();
             HideFigureNow();
             photoFrame.gameObject.SetActive(false);
             Juice.Kill(screenOff);
@@ -508,6 +516,7 @@ namespace DebtJam.UI
             }
             if (key == bgKey) return;
             bgKey = key;
+            ShowTaskbarLanguage();
             Sprite s = key == "black" ? null : key == "screen" ? ui.art.screen : key == "desk" ? ui.art.desk
                      : key == "house" ? (GameArt.Scene("house") ?? ui.art.defaultVisitBg) : GameArt.Scene(key);
             AmbienceFor(key);
@@ -525,6 +534,10 @@ namespace DebtJam.UI
             Juice.Scale(bgRoot, 1f, 0.9f, Ease.OutCubic);
             ui.Sfx("whoosh", 0.25f);
         }
+
+        void ShowTaskbarLanguage() { if (taskbarZh) taskbarZh.SetActive(Loc.Zh && bgKey == "screen"); }
+
+        void OnDestroy() => Loc.Changed -= ShowTaskbarLanguage;
 
         /// <summary>A scene can have a "&lt;key&gt;_fg" layer that is drawn in front of the figure (a desk, a counter).</summary>
         static void SetForeground(Image fg, string key)
@@ -688,7 +701,7 @@ namespace DebtJam.UI
             switch (state)
             {
                 case CallState.Dialing:
-                    StatusText("CALLING", UIKit.Gold);
+                    StatusText(Loc.T("CALLING"), UIKit.Gold);
                     callTimer.text = "";
                     ShowCaller("unknown");
                     var ring = ui.Clip("ring");
@@ -698,7 +711,7 @@ namespace DebtJam.UI
                     ringSource.Stop();
                     if (!quiet) ui.Sfx("pickup", 0.9f);
                     callStarted = Time.unscaledTime;
-                    StatusText("CONNECTED", new Color(0.45f, 0.9f, 0.55f));
+                    StatusText(Loc.T("CONNECTED"), new Color(0.45f, 0.9f, 0.55f));
                     Juice.Punch(callRoot, 0.015f, 0.25f);
                     if (!explicitStage || shownKey == null) ShowCaller(setup.who);
                     yield return Wait(0.25f);
@@ -706,14 +719,14 @@ namespace DebtJam.UI
                 case CallState.HungUp:
                     ringSource.Stop();
                     if (!quiet) ui.Sfx("hangup", 0.8f);
-                    StatusText("CALL ENDED", new Color(1f, 0.45f, 0.4f));
+                    StatusText(Loc.T("CALL ENDED"), new Color(1f, 0.45f, 0.4f));
                     Juice.Tint(callPortrait, new Color(0.4f, 0.4f, 0.45f, callPortrait.color.a), 0.4f);
                     Juice.Shake(callRoot, 6, 0.2f);
                     yield return Wait(before == CallState.Connected ? 0.7f : 0.3f);
                     break;
                 case CallState.NoAnswer:
                     ringSource.Stop();
-                    StatusText("NO ANSWER", new Color(1f, 0.45f, 0.4f));
+                    StatusText(Loc.T("NO ANSWER"), new Color(1f, 0.45f, 0.4f));
                     Juice.Shake(callRoot, 8, 0.25f);
                     yield return Wait(0.5f);
                     break;
@@ -735,7 +748,7 @@ namespace DebtJam.UI
             switch (callState)
             {
                 case CallState.Dialing:
-                    callStatus.text = "CALLING" + new string('.', (int)(t * 2.5f) % 4);
+                    callStatus.text = Loc.T("CALLING") + new string('.', (int)(t * 2.5f) % 4);
                     callDot.color = new Color(UIKit.Gold.r, UIKit.Gold.g, UIKit.Gold.b, 0.4f + 0.6f * Mathf.Abs(Mathf.Sin(t * 4)));
                     break;
                 case CallState.Connected:
@@ -776,7 +789,7 @@ namespace DebtJam.UI
         {
             bool narration = ev.role == LineRole.System;
             bool me = ev.role == LineRole.Player;
-            string speaker = narration ? "" : me ? "You" : ev.speaker;
+            string speaker = narration ? "" : me ? Loc.T("You") : Loc.T(ev.speaker);
 
             if (!narration)
             {
@@ -905,10 +918,10 @@ namespace DebtJam.UI
             {
                 case "collect":
                     int.TryParse(ev.arg, out int amount);
-                    yield return StampRoutine("PAID", "stamp_paid", new Color(0.2f, 0.62f, 0.3f), amount);
+                    yield return StampRoutine(Loc.T("PAID"), "stamp_paid", new Color(0.2f, 0.62f, 0.3f), amount);
                     break;
                 case "deadend":
-                    yield return StampRoutine("DEAD END", "stamp_deadend", UIKit.Bad, 0);
+                    yield return StampRoutine(Loc.T("DEAD END"), "stamp_deadend", UIKit.Bad, 0);
                     break;
                 default:
                     AddNote(ev);
@@ -978,11 +991,11 @@ namespace DebtJam.UI
             string title, detail, icon;
             switch (ev.cmd)
             {
-                case "phone": title = "NEW NUMBER"; detail = Fmt.Phone(ev.arg); icon = "icon_number"; break;
-                case "address": title = "NEW ADDRESS"; detail = ev.arg; icon = "icon_address"; break;
-                case "fakefact": title = "PROVEN FALSE"; detail = ev.arg; icon = "icon_deadend"; break;
-                case "blur": title = "UNVERIFIED LEAD"; detail = ev.arg; icon = "icon_file"; break;
-                default: title = "PROFILE UPDATED"; detail = ev.arg; icon = "icon_profile"; break;
+                case "phone": title = Loc.T("NEW NUMBER"); detail = Fmt.Phone(ev.arg); icon = "icon_number"; break;
+                case "address": title = Loc.T("NEW ADDRESS"); detail = Loc.T(ev.arg); icon = "icon_address"; break;
+                case "fakefact": title = Loc.T("PROVEN FALSE"); detail = Loc.T(ev.arg); icon = "icon_deadend"; break;
+                case "blur": title = Loc.T("UNVERIFIED LEAD"); detail = Loc.T(ev.arg); icon = "icon_file"; break;
+                default: title = Loc.T("PROFILE UPDATED"); detail = Loc.T(ev.arg); icon = "icon_profile"; break;
             }
             if (string.IsNullOrEmpty(detail)) detail = ev.text;
 

@@ -81,7 +81,7 @@ namespace DebtJam.UI
                      : ClockOutMode.Normal;
             if (mode == Mode) return;
             Mode = mode;
-            clockOut.Label().text = mode == ClockOutMode.Report ? "REPORT" : "CLOCK OUT";
+            clockOut.Label().text = Loc.T(mode == ClockOutMode.Report ? "REPORT" : "CLOCK OUT");
             if (pulse != null) { StopCoroutine(pulse); pulse = null; }
             clockOutGlow.color = new Color(1f, 0.83f, 0.35f, 0f);
             if (mode != ClockOutMode.Normal && isActiveAndEnabled) pulse = StartCoroutine(Pulse());
@@ -114,8 +114,8 @@ namespace DebtJam.UI
             bool live = isActiveAndEnabled;
             if (c)
             {
-                day.text = c.Weekday.Substring(0, 3).ToUpperInvariant();
-                daySub.text = $"DAY {c.currentDay}/{c.totalDays}";
+                day.text = GameClock.ShortDay(c.currentDay);
+                daySub.text = Loc.F("DAY {0}/{1}", c.currentDay, c.totalDays);
                 bool spent = live && shownDay == c.currentDay && shownMinutesLeft > c.minutesLeftToday;
                 clock.text = c.ClockText;
                 for (int i = 0; i < pips.Length; i++)
@@ -160,7 +160,7 @@ namespace DebtJam.UI
                     float w0 = barFill.rectTransform.sizeDelta.x;
                     barFill.enabled = true;
                     Juice.Run(Juice.Tween(1.2f, k => { if (barFill) barFill.rectTransform.sizeDelta = new Vector2(Mathf.Lerp(w0, Mathf.Max(14, MoneyW * p), k), 18); }, Ease.OutCubic));
-                    FloatUp("TARGET -" + MoneyManager.Usd(from - to), new Color(0.5f, 0.95f, 0.55f));
+                    FloatUp(Loc.F("TARGET -{0}", MoneyManager.Usd(from - to)), new Color(0.5f, 0.95f, 0.55f));
                 }
                 else
                 {

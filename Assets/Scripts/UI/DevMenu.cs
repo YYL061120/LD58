@@ -279,7 +279,7 @@ namespace DebtJam.UI
                 ($"New file: {n}", () => Go("newfile", $"New file {n}")),
                 ($"Drive to {n}", () => Go("drive", $"Drive {n}")),
                 ("Toasts", () => Go("toasts", "Toasts")),
-                ("Snake (easter egg)", () => Go("snake", "Snake")),
+                ("GenSnake (easter egg)", () => Go("snake", "GenSnake")),
             });
             y = Group("End of the day", y);
             Grid(ref y, new (string, Action)[]

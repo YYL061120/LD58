@@ -54,6 +54,7 @@ namespace DebtJam.UI
         RectTransform billNotice;
         CanvasGroup billGroup;
         string bgKey, shownKey;
+        string stagedPose;   // the pose of the last @show: the boss's voice follows his face
         bool figureVisible, explicitStage;
 
         // phone
@@ -477,11 +478,12 @@ namespace DebtJam.UI
                 case "bg": SetBackground(first); break;
                 case "show":
                     explicitStage = true;
+                    stagedPose = first == "none" || parts.Length < 2 ? null : parts[1].ToLowerInvariant();
                     if (first == "none") HideFigure();
                     else ShowCharacter(first, parts.Length > 1 ? parts[1].ToLowerInvariant() : null);
                     yield return Wait(0.15f);
                     break;
-                case "hide": explicitStage = true; HideFigure(); yield return Wait(0.2f); break;
+                case "hide": explicitStage = true; stagedPose = null; HideFigure(); yield return Wait(0.2f); break;
                 case "call":
                     yield return SetCall(first == "dialing" ? CallState.Dialing : first == "connected" ? CallState.Connected
                                        : first == "hungup" ? CallState.HungUp : CallState.NoAnswer, quiet: false);
@@ -847,7 +849,7 @@ namespace DebtJam.UI
                 case "jabari": return 0.8f;
                 case "declan": return 1.05f;
                 case "josiah": return 0.94f;
-                case "boss": return 0.72f;
+                case "boss": return stagedPose == "angry" ? 0.62f : stagedPose == "smile" ? 0.8f : 0.72f;
                 default: return 0.88f + Mathf.Abs((ev.speaker ?? "").GetHashCode() % 30) / 100f;
             }
         }
@@ -861,6 +863,8 @@ namespace DebtJam.UI
             int total = body.textInfo.characterCount;
             bool voiced = ev.role != LineRole.System;
             float pitch = VoicePitch(ev);
+            // angry, the boss's voice goes gruff and louder
+            bool gruff = GameArt.KeyOf(ev.speaker) == "boss" && stagedPose == "angry";
             float shown = 0, pause = 0;
             int lastShown = 0;
             advance = false;
@@ -875,7 +879,7 @@ namespace DebtJam.UI
                 for (int i = lastShown; i < now; i++)
                 {
                     char c = body.textInfo.characterInfo[i].character;
-                    if (voiced && char.IsLetterOrDigit(c) && i % 2 == 0) ui.Blip(pitch);
+                    if (voiced && char.IsLetterOrDigit(c) && i % 2 == 0) ui.Blip(pitch, gruff ? 0.3f : 0.22f, gruff ? "blip_gruff" : "blip");
                     bool end = i + 1 >= total;
                     if (!end && (c == '.' || c == '!' || c == '?')) { pause = 0.16f; now = i + 1; shown = now; break; }
                     if (!end && (c == ',' || c == ';' || c == ':')) { pause = 0.07f; now = i + 1; shown = now; break; }

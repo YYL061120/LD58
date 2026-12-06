@@ -15,7 +15,9 @@ namespace DebtJam.UI
         bool started;
         RectTransform logo, button;
         Image buttonGlow, flash;
-        TextMeshProUGUI hint, lang;
+        TextMeshProUGUI hint, creditsLabel, langEn, langZh;
+        GameObject langOffEn, langOffZh;
+        RectTransform langSwitch;
         RectTransform credits, creditsPanel;
         bool CreditsOpen => credits && credits.gameObject.activeSelf;
         static bool creditsShown;
@@ -50,20 +52,93 @@ namespace DebtJam.UI
             hot.gameObject.AddComponent<HoverScale>().target = button;
 
             hint = UIKit.Text(transform, "Hint", "click START or press Enter", 0, 790, GameUIRoot.W, 50, 30, new Color(1, 1, 1, 0.6f), TextAlignmentOptions.Center);
-            // a smaller button under START
-            var cb = UIKit.Skin(UIKit.Button(transform, "Credits", "CREDITS", (GameUIRoot.W - 240) / 2, 858, 240, 60, OpenCredits, 30));
-            cb.gameObject.AddComponent<HoverScale>().target = (RectTransform)cb.transform;
-            UIKit.Text(transform, "Credit", "Ludum Dare 58 - remake build", 0, 1030, GameUIRoot.W - 24, 40, 24, new Color(1, 1, 1, 0.6f), TextAlignmentOptions.MidlineRight);
-            // the language switch; in the game it is the "ENG" in the computer's taskbar
-            var langBtn = UIKit.Button(transform, "Lang", "", 20, 1018, 220, 52, () => { Loc.SetZh(!Loc.Zh); ui.Sfx("click", 0.7f); ShowLanguage(); }, 28);
-            lang = langBtn.Label();
+            BuildCreditsButton();
+            BuildLanguageSwitch();
             ShowLanguage();
             BuildCredits();
             flash = UIKit.FullImg(transform, "Flash", null, new Color(1, 1, 1, 0));
         }
 
-        void ShowLanguage() =>
-            lang.text = Loc.Zh ? "<color=#8a8a95>ENG</color>  /  <color=#ffd35a>中文</color>" : "<color=#ffd35a>ENG</color>  /  <color=#8a8a95>中文</color>";
+        // the title art's own colours: button face, its lettering, and the dark slab the buttons stand on
+        static readonly Color32 Face = new(125, 144, 160, 255), Ink = new(48, 55, 119, 255), Slab = new(50, 67, 81, 255);
+
+        void ShowLanguage()
+        {
+            bool zh = Loc.Zh;
+            if (langEn)
+            {
+                langOffEn.SetActive(zh);
+                langOffZh.SetActive(!zh);
+                langEn.color = zh ? Face : Ink;
+                langZh.color = zh ? Ink : Face;
+            }
+            // Chinese glyphs fill the em; the pixel font's capitals fill under half of it
+            if (creditsLabel) creditsLabel.fontSize = zh ? 40 : 64;
+        }
+
+        /// <summary>
+        /// The language switch, bottom left: START's frame once more (title_lang, see ArtDrafts/ui/title_credits.py),
+        /// split into two keys. The language in use is the lit key; the other sits dark, the colour of the slab under
+        /// the buttons. In the game the same switch is the "ENG" in the computer's taskbar.
+        /// </summary>
+        void BuildLanguageSwitch()
+        {
+            var art = GameArt.UI("title_lang");
+            const float faceX = 27, faceW = 240, faceH = 64, edge = 5;   // the face in the art, and its white border
+            float w = art ? art.rect.width : faceX + faceW + 32, h = art ? art.rect.height : faceH + 28;
+            float x = 34 - faceX, y = GameUIRoot.H - h - 10;
+            langSwitch = UIKit.Rect(transform, "LangSwitch", x, y, w, h);
+            Juice.Center(langSwitch);
+            if (art) UIKit.Img(langSwitch, "Art", art, 0, 0, w, h, Color.white);
+            else UIKit.Img(langSwitch, "Art", null, faceX, 0, faceW, faceH, Color.white);
+            // two keys either side of a divider as wide as the border
+            float top = edge, keyH = faceH - 2 * edge;
+            float enX = faceX + edge, enW = 112, divX = enX + enW, zhX = divX + edge, zhW = faceX + faceW - edge - zhX;
+            UIKit.Img(langSwitch, "Divider", null, divX, 0, edge, faceH, Color.white);
+            langOffEn = UIKit.Img(langSwitch, "OffEn", null, enX, top, enW, keyH, Slab).gameObject;
+            langOffZh = UIKit.Img(langSwitch, "OffZh", null, zhX, top, zhW, keyH, Slab).gameObject;
+            var hoverEn = UIKit.Img(langSwitch, "HoverEn", null, enX, top, enW, keyH, new Color(1f, 0.95f, 0.6f, 0.45f));
+            var hoverZh = UIKit.Img(langSwitch, "HoverZh", null, zhX, top, zhW, keyH, new Color(1f, 0.95f, 0.6f, 0.45f));
+            // set after creation: the names of the languages are never translated
+            langEn = UIKit.Text(langSwitch, "En", "", enX, top, enW, keyH, 48, Ink, TextAlignmentOptions.Center);
+            langEn.text = "ENG";
+            langZh = UIKit.Text(langSwitch, "Zh", "", zhX, top, zhW, keyH, 30, Ink, TextAlignmentOptions.Center);
+            langZh.text = "中文";
+            foreach (var t in new[] { langEn, langZh }) t.fontMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, Color.clear);
+            UIKit.Hotspot(langSwitch, "Hot_En", enX, top, enW, keyH, hoverEn.gameObject, () => SetLanguage(false));
+            UIKit.Hotspot(langSwitch, "Hot_Zh", zhX, top, zhW, keyH, hoverZh.gameObject, () => SetLanguage(true));
+        }
+
+        void SetLanguage(bool zh)
+        {
+            if (Loc.Zh == zh) return;
+            Loc.SetZh(zh);
+            ShowLanguage();
+            Juice.Punch(langSwitch, 0.08f, 0.25f);
+        }
+
+        /// <summary>
+        /// A smaller sibling of START under it: title_button_small is START's own frame cut down (see
+        /// ArtDrafts/ui/title_credits.py), and the word is written on it so it can be translated.
+        /// </summary>
+        void BuildCreditsButton()
+        {
+            var art = GameArt.UI("title_button_small");
+            const float faceX = 27, faceW = 300, faceH = 84;   // where the face sits in the art
+            float w = art ? art.rect.width : faceX + faceW + 32, h = art ? art.rect.height : faceH + 28;
+            float x = (GameUIRoot.W - faceW) / 2 - faceX, y = 846;
+            var root = UIKit.Rect(transform, "CreditsButton", x, y, w, h);
+            Juice.Center(root);
+            if (art) UIKit.Img(root, "Art", art, 0, 0, w, h, Color.white);
+            else UIKit.Img(root, "Art", null, faceX, 0, faceW, faceH, new Color32(125, 144, 160, 255));
+            // hover: the same yellow wash as START
+            var hover = UIKit.Img(root, "Hover", art, art ? 0 : faceX, 0, art ? w : faceW, art ? h : faceH, new Color(1f, 0.95f, 0.6f, 0.55f));
+            hover.gameObject.SetActive(false);
+            creditsLabel = UIKit.Text(root, "Label", "CREDITS", faceX, 0, faceW, faceH, 64, new Color32(48, 55, 119, 255), TextAlignmentOptions.Center);
+            creditsLabel.fontMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, Color.clear);   // lettering on the button is flat, like START
+            var hot = UIKit.Hotspot(transform, "Hot_Credits", x + faceX, y, faceW, h, hover.gameObject, OpenCredits);
+            hot.gameObject.AddComponent<HoverScale>().target = root;
+        }
 
         // ---------------- credits ----------------
         void BuildCredits()
@@ -80,11 +155,12 @@ namespace DebtJam.UI
             var gold = UIKit.Gold;
             var dim = new Color(0.62f, 0.62f, 0.7f);
             UIKit.Text(creditsPanel, "Title", "CREDITS", 0, 40, w, 90, 76, gold, TextAlignmentOptions.Center);
-            UIKit.Text(creditsPanel, "Sub", "DEBTLINE  -  a Ludum Dare 58 game, remade", 0, 130, w, 44, 28, dim, TextAlignmentOptions.Center);
+            UIKit.Text(creditsPanel, "Sub", "DEBTLINE: I DON'T WANNA BE FIRED", 0, 130, w, 44, 28, dim, TextAlignmentOptions.Center);
             float y = 196;
-            Role("GAME DESIGN", "the four of us");
-            Role("ART", "two artists");
-            Role("PROGRAMMING", "two programmers");
+            // names stay in Latin letters in both languages
+            Role("GAME DESIGN", "Elmer Bao, Yu Bao, Lynette Du, Travis Yan");
+            Role("ART", "Elmer Bao, Lynette Du");
+            Role("PROGRAMMING", "Yu Bao, Travis Yan");
             UIKit.Img(creditsPanel, "Rule", null, 80, y + 6, w - 160, 3, new Color(1, 1, 1, 0.15f));
             UIKit.Text(creditsPanel, "AI", "Art and programming were both made with AI assistance.", 60, y + 24, w - 120, 56, 28, dim, TextAlignmentOptions.Center);
             UIKit.Text(creditsPanel, "Dev", "Developer mode: in the game, press F1 (or the ` key) to jump to any scene or conversation.", 60, y + 90, w - 120, 84, 26, new Color(0.5f, 0.75f, 0.85f), TextAlignmentOptions.Center);
@@ -94,7 +170,7 @@ namespace DebtJam.UI
             void Role(string role, string who)
             {
                 UIKit.Text(creditsPanel, "Role", role, 0, y, w, 40, 30, dim, TextAlignmentOptions.Center);
-                UIKit.Text(creditsPanel, "Who", who, 0, y + 38, w, 56, 44, Color.white, TextAlignmentOptions.Center);
+                UIKit.Text(creditsPanel, "Who", who, 40, y + 38, w - 80, 56, 38, Color.white, TextAlignmentOptions.Center);
                 y += 108;
             }
         }

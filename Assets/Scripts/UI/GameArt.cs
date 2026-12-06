@@ -44,7 +44,15 @@ namespace DebtJam.UI
         /// <summary>UI kit sprite (9-sliced where it has borders).</summary>
         public static Sprite UI(string name) => Load<Sprite>(Root + "UI/" + name);
 
-        public static AudioClip Sound(string key) => Load<AudioClip>(Root + "Audio/" + Norm(key));
+        /// <summary>
+        /// A sound by key. A recording dropped into Resources/Recorded under the same name (grumble.wav, hmm.wav...)
+        /// wins over the generated one, so a real take replaces a synthesised sound without touching code.
+        /// </summary>
+        public static AudioClip Sound(string key)
+        {
+            var rec = Load<AudioClip>("Recorded/" + Norm(key));
+            return rec ? rec : Load<AudioClip>(Root + "Audio/" + Norm(key));
+        }
 
         public static Sprite[] Frames(string folder)
         {

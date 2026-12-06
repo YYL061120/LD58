@@ -27,14 +27,9 @@ Address = 地址
 # ---------------- 标题和制作人员 ----------------
 click START or press Enter = 点击 START 或按回车开始
 CREDITS = 制作人员
-Ludum Dare 58 - remake build = Ludum Dare 58 - 重制版
-DEBTLINE  -  a Ludum Dare 58 game, remade = DEBTLINE  -  Ludum Dare 58 参赛作品重制版
 GAME DESIGN = 游戏设计
-the four of us = 我们四个人
 ART = 美术
-two artists = 两位美术
 PROGRAMMING = 程序
-two programmers = 两位程序
 Art and programming were both made with AI assistance. = 美术和程序都有 AI 辅助完成。
 Developer mode: in the game, press F1 (or the ` key) to jump to any scene or conversation. = 开发者模式：按 F1（或 Esc 下面的 ` 键）跳到任意场景或对话。
 BACK = 返回
@@ -190,10 +185,8 @@ Sounds = 音效
 Restart week = 重开这一周
 Esc to resume  -  hold Ctrl to fast-forward talk = Esc 继续  -  按住 Ctrl 快进对话
 
-# ---------------- 贪吃蛇 ----------------
-SNAKE.EXE = 贪吃蛇.EXE
+# ---------------- GENSNAKE (the name stays in English) ----------------
 PLAY AGAIN = 再来一局
-SNAKE = 贪吃蛇
 arrow keys or WASD to start\ncollect the cash, dodge the walls and yourself = 方向键或 WASD 开始\n吃钱，别撞墙，别咬到自己
 COLLECTED {0} = 收集 {0}
 BEST {0} = 最高 {0}

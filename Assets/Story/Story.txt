@@ -7,7 +7,6 @@
 System: Monday. Your shift starts at noon, and the coffee is still too hot to drink.
 @sfx pop
 System: Your screen flickers. A video call opens <shake>all by itself</shake>.
-@sfx hmm
 Boss: Xiaobao! Good, you're in.
 @show boss angry
 @sfx grumble

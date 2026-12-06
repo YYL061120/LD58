@@ -67,7 +67,7 @@ namespace DebtJam.UI
             GameArt.Skin(bar, "titlebar_blue");
             var icon = UIKit.Img(bar.transform, "Icon", face, 16, 11, 40, 35, Color.white);
             icon.preserveAspect = true;
-            UIKit.Text(bar.transform, "Title", "SNAKE.EXE", 68, 0, 400, 56, 32, Color.white, TextAlignmentOptions.MidlineLeft);
+            UIKit.Text(bar.transform, "Title", "GENSNAKE.EXE", 68, 0, 400, 56, 32, Color.white, TextAlignmentOptions.MidlineLeft);
             var close = UIKit.Button(bar.transform, "Close", "X", WinW - 16 - 60, 6, 52, 44, Close, 30);
             UIKit.Skin(close);
 
@@ -131,7 +131,7 @@ namespace DebtJam.UI
             again.gameObject.SetActive(s == State.Over);
             if (s == State.Ready)
             {
-                bigText.text = Loc.T("SNAKE");
+                bigText.text = "GENSNAKE";
                 subText.text = Loc.T("arrow keys or WASD to start\ncollect the cash, dodge the walls and yourself");
             }
             if (s != State.Playing) Juice.PopIn(bigText.transform, 0.5f, 0.35f);

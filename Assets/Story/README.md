@@ -173,5 +173,8 @@ bottom-left corner of the title screen. On first launch the game follows the bro
   be added or moved there without touching the Chinese file.
 - Interface text lives in `zh/UI.txt`, one `English = 中文` pair per line.
 - Check Story Files reports any node whose text lines don't line up. That node then shows in English.
+- Chinese is drawn in Fusion Pixel Font 12px (OFL, github.com/TakWolf/fusion-pixel-font), so it matches the pixel
+  lettering. `Font_Pixel/Chinese` keeps a cut of it holding GB2312 (the 6,763 common characters) plus everything the
+  game uses; a rare character outside that needs the full font from the project's releases.
 - The Chinese font holds only the characters the game uses. Set Up Gameplay Scene rebuilds it from everything in
   `zh/` (Tools > Debtline > Rebuild Chinese Font does just that step).

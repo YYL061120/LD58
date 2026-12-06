@@ -36,7 +36,7 @@ two artists = 两位美术
 PROGRAMMING = 程序
 two programmers = 两位程序
 Art and programming were both made with AI assistance. = 美术和程序都有 AI 辅助完成。
-Developer mode: in the game, press F1 (or the ` key) to jump to any scene or conversation. = 开发者模式：游戏中按 F1（或 Esc 下面的 ` 键）可以跳到任意场景或对话。
+Developer mode: in the game, press F1 (or the ` key) to jump to any scene or conversation. = 开发者模式：按 F1（或 Esc 下面的 ` 键）跳到任意场景或对话。
 BACK = 返回
 
 # ---------------- 桌面和 HUD ----------------

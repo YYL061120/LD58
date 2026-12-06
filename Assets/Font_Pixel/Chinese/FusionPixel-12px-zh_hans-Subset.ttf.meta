@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: a4ca5e305ea5316478a971a402496df4
+guid: 8b04f010c4e4fcf40aa13c3b86ebcd57
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Noto Sans SC Thin
+  - Fusion Pixel 12px Prop zh-Hans
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

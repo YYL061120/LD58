@@ -11,18 +11,22 @@ namespace DebtJam.EditorTools
 {
     /// <summary>
     /// Builds the Chinese font: a static TextMeshPro atlas holding only the characters the game uses (every character
-    /// in Assets/Story/zh and in the scripts), hung under the pixel font as its fallback. Static means the 2 MB source
-    /// font stays out of the build. Runs with Tools > Debtline > Set Up Gameplay Scene, so new Chinese text is covered.
+    /// in Assets/Story/zh and in the scripts), hung under the pixel font as its fallback. The source is Fusion Pixel Font
+    /// 12px (OFL, github.com/TakWolf/fusion-pixel-font), cut down to GB2312 plus what the game uses; it draws every glyph
+    /// on a 12-pixel grid, so Chinese sits with the pixel lettering. Static means the source font stays out of the build.
+    /// Runs with Tools > Debtline > Set Up Gameplay Scene, so new Chinese text is covered.
     /// </summary>
     public static class ChineseFont
     {
         const string Dir = "Assets/Font_Pixel/Chinese";
-        const string SourcePath = Dir + "/NotoSansSC-Bold-Subset.ttf";
-        const string AssetPath = Dir + "/NotoSansSC SDF.asset";
+        const string SourcePath = Dir + "/FusionPixel-12px-zh_hans-Subset.ttf";
+        const string AssetPath = Dir + "/FusionPixel SDF.asset";
+        const string Name = "FusionPixel SDF";
         const string PixelFontPath = "Assets/Font_Pixel/Materials/ThaleahFat_TTF SDF.asset";
-        const int Sampling = 40, Padding = 5, AtlasSize = 2048;
+        /// <summary>The font's pixel is 1/12 of its em: sampling at 48 makes every font pixel exactly 4 atlas pixels.</summary>
+        const int Sampling = 48, Padding = 6, AtlasSize = 2048;
         /// <summary>Chinese glyphs drawn at this share of the pixel font's size, so a line of both reads evenly.</summary>
-        const float Scale = 0.92f;
+        const float Scale = 0.94f;
 
         [MenuItem("Tools/Debtline/Rebuild Chinese Font")]
         public static void Build()
@@ -36,11 +40,11 @@ namespace DebtJam.EditorTools
             if (!fa)
             {
                 fa = TMP_FontAsset.CreateFontAsset(source, Sampling, Padding, GlyphRenderMode.SDFAA, AtlasSize, AtlasSize, AtlasPopulationMode.Dynamic, false);
-                fa.name = "NotoSansSC SDF";
+                fa.name = Name;
                 AssetDatabase.CreateAsset(fa, AssetPath);
-                fa.atlasTextures[0].name = "NotoSansSC SDF Atlas";
+                fa.atlasTextures[0].name = Name + " Atlas";
                 AssetDatabase.AddObjectToAsset(fa.atlasTextures[0], fa);
-                fa.material.name = "NotoSansSC SDF Material";
+                fa.material.name = Name + " Material";
                 AssetDatabase.AddObjectToAsset(fa.material, fa);
             }
             else
@@ -61,6 +65,9 @@ namespace DebtJam.EditorTools
             foreach (var t in fa.atlasTextures) if (t) EditorUtility.SetDirty(t);
 
             if (pixel.fallbackFontAssetTable == null) pixel.fallbackFontAssetTable = new List<TMP_FontAsset>();
+            // drop an earlier Chinese font (deleted or replaced) from the fallbacks
+            if (pixel.fallbackFontAssetTable.RemoveAll(f => !f || (f != fa && AssetDatabase.GetAssetPath(f).StartsWith(Dir))) > 0)
+                EditorUtility.SetDirty(pixel);
             if (!pixel.fallbackFontAssetTable.Contains(fa))
             {
                 pixel.fallbackFontAssetTable.Insert(0, fa);

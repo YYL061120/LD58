@@ -294,10 +294,22 @@ namespace DebtJam.EditorTools
             EditorApplication.Exit(code);
         }
 
-        public static bool BuildWebGL(string outDir)
+        /// <summary>
+        /// The build to upload to itch.io: zip the contents of the folder (index.html at the top). Brotli files (.br) need the
+        /// server to say so in its headers; itch.io does, a plain local file server does not, so this one is not for local testing.
+        /// </summary>
+        public static void BuildItchBatch()
         {
-            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
-            PlayerSettings.WebGL.decompressionFallback = true;
+            int code = 1;
+            try { code = BuildWebGL("Builds/Debtline", release: true) ? 0 : 1; }
+            catch (Exception e) { Debug.LogException(e); }
+            EditorApplication.Exit(code);
+        }
+
+        public static bool BuildWebGL(string outDir, bool release = false)
+        {
+            PlayerSettings.WebGL.compressionFormat = release ? WebGLCompressionFormat.Brotli : WebGLCompressionFormat.Disabled;
+            PlayerSettings.WebGL.decompressionFallback = !release;
             PlayerSettings.runInBackground = true;
             PlayerSettings.productName = "Debtline";   // the browser tab title and the loader's product name
             PlayerSettings.defaultWebScreenWidth = 960;
@@ -309,7 +321,8 @@ namespace DebtJam.EditorTools
                 scenes = new[] { ScenePath },
                 locationPathName = outDir,
                 target = BuildTarget.WebGL,
-                options = BuildOptions.None
+                options = BuildOptions.None,
+                extraScriptingDefines = release ? new string[0] : new[] { "DEBTLINE_TEST" }   // the dev menu, see GameFlow.DevTools
             };
             var report = BuildPipeline.BuildPlayer(opts);
             Debug.Log($"[Build] {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalSize / (1024 * 1024f):0.0} MB");

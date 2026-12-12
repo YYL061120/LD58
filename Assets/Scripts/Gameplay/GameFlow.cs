@@ -16,8 +16,13 @@ namespace DebtJam
         public GameUIRoot ui;
         [Tooltip("Development: start straight at the desk, without title and intro.")]
         public bool skipTitle;
-        [Tooltip("Development: F1 or ` opens a menu that jumps to any screen or conversation, F2 repeats the last jump. Turn off for a release build.")]
+        [Tooltip("Development: F1 or ` opens a menu that jumps to any screen or conversation, F2 repeats the last jump. Only in the editor and in test builds; the itch.io build never has it.")]
         public bool devMenu = true;
+#if UNITY_EDITOR || DEBTLINE_TEST   // DEBTLINE_TEST is set by DebtlineSetup.BuildWebGL for the local test build
+        bool DevTools => devMenu;
+#else
+        bool DevTools => false;
+#endif
 
         bool busy;
         readonly List<OverlayView.ReceiptLine> todayLog = new();
@@ -36,7 +41,7 @@ namespace DebtJam
                 return;
             }
             ui.Build(this);
-            if (devMenu) gameObject.AddComponent<DevMenu>().Build(ui, this);
+            if (DevTools) gameObject.AddComponent<DevMenu>().Build(ui, this);
             ui.Talk.OnEvent = OnDialogueEvent;
             Cases.OnCasesChanged += RefreshViews;
             Loc.Changed += RefreshViews;
@@ -44,7 +49,7 @@ namespace DebtJam
 
             busy = true;
             ui.Hud.gameObject.SetActive(false);
-            var jump = devMenu ? DevJump.TakePending() : null;
+            var jump = DevTools ? DevJump.TakePending() : null;
             if (jump != null) StartCoroutine(DevRun(jump));
             else if (skipTitle) StartCoroutine(BeginWeek(false));
             else ui.Title.Show(() => StartCoroutine(BeginWeek(true)));

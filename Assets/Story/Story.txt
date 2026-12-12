@@ -99,7 +99,7 @@ System: Friday night. The screen flickers to life. The boss's brow is furrowed, 
 Boss: Xiaobao... let me see how you did this week.
 @sfx sigh
 Boss: Oh no... only {total}? Do you even realize what kind of situation our company is in right now?
-@sfx knock
+@sfx tap
 System: He taps the table lightly.
 @sfx grumble
 Boss: I don't need excuses. I need results. You know there are plenty of people waiting to take your seat.

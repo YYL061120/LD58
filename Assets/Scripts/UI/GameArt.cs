@@ -54,6 +54,25 @@ namespace DebtJam.UI
             return rec ? rec : Load<AudioClip>(Root + "Audio/" + Norm(key));
         }
 
+        static readonly Dictionary<string, int> turns = new();
+
+        /// <summary>
+        /// Sound(key), taking turns with its other takes (grumble, grumble_2, grumble_3...) when there are any, so a
+        /// cue heard twice in one scene is not the same take twice.
+        /// </summary>
+        public static AudioClip SoundTurn(string key)
+        {
+            var first = Sound(key);
+            if (!first) return null;
+            int takes = 1;
+            while (takes < 8 && Sound(key + "_" + (takes + 1))) takes++;
+            if (takes == 1) return first;
+            turns.TryGetValue(key, out int t);
+            turns[key] = t + 1;
+            int i = t % takes;
+            return i == 0 ? first : Sound(key + "_" + (i + 1));
+        }
+
         public static Sprite[] Frames(string folder)
         {
             var all = Resources.LoadAll<Sprite>(Root + folder);

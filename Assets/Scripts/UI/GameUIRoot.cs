@@ -184,7 +184,7 @@ namespace DebtJam.UI
                 case "click": return GameArt.Sound("click") ? GameArt.Sound("click") : sounds.click;
                 case "tick": return GameArt.Sound("tick") ? GameArt.Sound("tick") : sounds.hover;
             }
-            return GameArt.Sound(key);
+            return GameArt.SoundTurn(key);
         }
 
         /// <summary>One typewriter blip. Pitch gives each speaker a voice; calls closer than 45 ms are dropped.</summary>

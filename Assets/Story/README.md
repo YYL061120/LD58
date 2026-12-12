@@ -85,9 +85,13 @@ and Tools > Debtline > Check Story Files reports a key it doesn't know.
 | `@show dale` / `@show dale angry` | Show a character. In a visit this is the standing figure over the scene; in a call it is the portrait in the phone frame. The second word picks a pose (`angry`, `relieved`, `shocked`, `smile`...) and falls back to the plain figure if that pose has no art. Keys: `david`, `dale`, `karl`, `jabari`, `declan`, `josiah`, `owner`, `neighbor`, `boss`, `unknown`, `none`. |
 | `@hide` | Take the character away (they leave, the door shuts...). |
 | `@call dialing` | Phone status in a call: `dialing`, `connected`, `hungup`, `noanswer`. A call starts dialing and switches to connected by itself at the first line someone else says. |
-| `@sfx door` | Play a sound: `ring`, `pickup`, `hangup`, `unreachable`, `sms`, `door`, `knock`, `whoosh`, `snap`, `keyboard`, `success`, `fail`, `cash`, `stamp`, `tick`, `pop`, `click`, `coin`, `unlock`, `paper`, `error`, `select`. The boss's moods on a video call, made from his own chiptune voice: `grumble` (low falling growl, displeased), `hmm` (a hum that comes up at the end: "hm?"), `chuckle` (four quick "heh"s stepping down), `sigh` (fed up), `slam` (fist on the desk), `sting` (a low, threatening stab). A recording saved as `Assets/Resources/Recorded/<name>.wav` replaces the generated sound of that name. |
+| `@sfx door` | Play a sound: `ring`, `pickup`, `hangup`, `unreachable`, `sms`, `door`, `knock`, `whoosh`, `snap`, `keyboard`, `success`, `fail`, `cash`, `stamp`, `tick`, `pop`, `click`, `coin`, `unlock`, `paper`, `error`, `select`. The boss's moods on a video call, recorded by the team: `grumble` (displeased), `hmm` ("hm... hm?", sizing you up), `chuckle` (pleased with himself), `sigh` (fed up), `slam` (fist on the desk), `sting` (a low, threatening swell), `tap` (fingertips on the desk). |
 | `@shake` | Shake the screen once (slammed table, shouting). |
 | `@wait 0.6` | Pause for that many seconds before the next line. |
+
+Recorded sounds live in `Assets/Resources/Recorded` and win over a generated sound of the same name. Extra takes named
+`grumble_2`, `grumble_3`... take turns with `grumble`, so a cue heard twice in one scene is not the same take twice.
+`ArtDrafts/audio/recorded.py` (in the team's art folder) trims and levels new takes into that folder.
 
 Without staging lines a visit shows the debtor's own location and standing figure, and a call shows the debtor's portrait,
 so most files only need staging for the moments that change something:
